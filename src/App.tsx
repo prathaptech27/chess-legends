@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import ChapterEngine from './features/academy/ChapterEngine';
+import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import {
   BookOpen,
   Cpu,
@@ -56,7 +58,7 @@ export default function App() {
   const [selected, setSelected] = useState<ChapterMeta | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const { profile, overallRating, masteredCount } = usePlayerStore();
+  const { profile, overallRating, masteredCount, recordChapterResult } = usePlayerStore();
 
   const isUnlocked = (chapter: ChapterMeta) =>
     chapter.prerequisites.every((reqId) => profile.mastery[reqId]?.mastered);
@@ -378,37 +380,46 @@ export default function App() {
         )}
       </main>
 
-      {selected && (
-        <div className="overlay" onClick={() => setSelected(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="icon-btn close" onClick={() => setSelected(null)}>
-              <X size={18} />
-            </button>
-            <div className="modal-kicker">
-              STAGE {String(selected.stageId).padStart(2, '0')} · TARGET {selected.targetRating}
-            </div>
-            <h2>{selected.title}</h2>
-            <p className="muted">
-              {selected.status === 'ready'
-                ? 'Reference chapter ready for Milestone 2 interactive engine (Concept → Demo → Guided Analysis → Challenges → Mastery Exam).'
-                : 'Scheduled chapter. Content will be added only after FEN, solution, and engine validation.'}
-            </p>
-            <div className="challenge-box">
-              <b>Skill Objectives</b>
-              {selected.objectives.map((obj, i) => (
-                <p key={i} style={{ marginTop: '4px' }}>
-                  • {obj}
-                </p>
-              ))}
-            </div>
-            <div className="modal-stats">
-              <div><Clock3 /><strong>{selected.estimatedMinutes} min</strong></div>
-              <div><Target /><strong>85% to master</strong></div>
-              <div><Zap /><strong>{selected.xpReward} XP</strong></div>
-            </div>
-          </div>
-        </div>
-      )}
+      {selected && selected.id === 's1-c1' && (
+     <ChapterEngine
+       chapter={selected}
+       content={S1_C1_CONTENT}
+       onClose={() => setSelected(null)}
+       onExamComplete={(acc) =>
+         recordChapterResult(selected.id, acc, selected.xpReward, 'tactical')
+       }
+     />
+   )}
+
+   {selected && selected.id !== 's1-c1' && (
+     <div className="overlay" onClick={() => setSelected(null)}>
+       <div className="modal" onClick={(e) => e.stopPropagation()}>
+         <button className="icon-btn close" onClick={() => setSelected(null)}>
+           <X size={18} />
+         </button>
+         <div className="modal-kicker">
+           STAGE {String(selected.stageId).padStart(2, '0')} · TARGET {selected.targetRating}
+         </div>
+         <h2>{selected.title}</h2>
+         <p className="muted">
+           Scheduled chapter. Content will be added only after FEN, solution, and engine validation.
+         </p>
+         <div className="challenge-box">
+           <b>Skill Objectives</b>
+           {selected.objectives.map((obj, i) => (
+             <p key={i} style={{ marginTop: '4px' }}>
+               • {obj}
+             </p>
+           ))}
+         </div>
+         <div className="modal-stats">
+           <div><Clock3 /><strong>{selected.estimatedMinutes} min</strong></div>
+           <div><Target /><strong>85% to master</strong></div>
+           <div><Zap /><strong>{selected.xpReward} XP</strong></div>
+         </div>
+       </div>
+     </div>
+   )}
     </div>
   );
 }

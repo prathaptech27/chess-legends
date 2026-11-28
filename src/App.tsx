@@ -3,6 +3,7 @@ import ChapterEngine from './features/academy/ChapterEngine';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
 import OnlineArena from './features/arena/OnlineArena';
+import TournamentHall from './features/tournaments/TournamentHall';
 import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import {
   BookOpen,
@@ -37,6 +38,7 @@ type Page =
   | 'Dashboard'
   | 'Chess Academy'
   | 'Play vs Computer'
+  | 'Tournaments'
   | 'Puzzle World'
   | 'Online Arena'
   | 'AI Grandmaster'
@@ -48,6 +50,7 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Chess Academy', icon: BookOpen },
   { name: 'Puzzle World', icon: Puzzle },
   { name: 'Play vs Computer', icon: Cpu },
+  { name: 'Tournaments', icon: Trophy },
   { name: 'Online Arena', icon: Swords },
   { name: 'AI Grandmaster', icon: Brain },
   { name: 'Legends Library', icon: Library },
@@ -339,6 +342,7 @@ export default function App() {
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Legends Library' && <LegendsLibrary />}
+        {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}
         {page === 'AI Grandmaster' && (
   <AiGrandmasterCoach
     profile={profile}

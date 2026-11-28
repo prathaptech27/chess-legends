@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import ChapterEngine from './features/academy/ChapterEngine';
+import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import {
   BookOpen,
@@ -335,6 +336,7 @@ export default function App() {
 
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
+        {page === 'Legends Library' && <LegendsLibrary />}
 
         {page === 'Skill Profile' && (
           <div className="content">
@@ -363,8 +365,7 @@ export default function App() {
         )}
 
         {(page === 'Online Arena' ||
-          page === 'AI Grandmaster' ||
-          page === 'Legends Library') && (
+          page === 'AI Grandmaster') && (
           <div className="content placeholder">
             <div className="eyebrow">PLANNED MILESTONE</div>
             <h1>{page}</h1>

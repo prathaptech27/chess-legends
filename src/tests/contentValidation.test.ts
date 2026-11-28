@@ -244,3 +244,29 @@ describe('Stage 7 Chapter 1 (Practical Chances Under Time Pressure) — FEN & Mo
     }
   });
 });
+
+import { S1_C3_CONTENT } from '../data/lessons/s1-c3';
+
+describe('Stage 1 Chapter 3 (Deflection, Attraction & Interference) — FEN & Move Validation', () => {
+  it('validates all visual demo FENs', () => {
+    for (const step of S1_C3_CONTENT.demo.steps) {
+      expect(() => new Chess(step.fen)).not.toThrow();
+    }
+  });
+
+  it('validates guided analysis FEN, expected move, and all candidate moves', () => {
+    const { fen, expectedMove, candidates } = S1_C3_CONTENT.guided;
+    expect(() => new Chess(fen)).not.toThrow();
+    assertValidUciMove(fen, expectedMove);
+    for (const candidate of candidates) {
+      assertValidUciMove(fen, candidate.uci);
+    }
+  });
+
+  it('validates all independent challenge and exam FENs and solutions', () => {
+    for (const task of [...S1_C3_CONTENT.challenges, ...S1_C3_CONTENT.exam]) {
+      expect(() => new Chess(task.fen)).not.toThrow();
+      assertValidUciMove(task.fen, task.expectedMove);
+    }
+  });
+});

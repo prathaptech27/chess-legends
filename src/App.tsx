@@ -1,10 +1,4 @@
 import { useMemo, useState } from 'react';
-import ChapterEngine from './features/academy/ChapterEngine';
-import LegendsLibrary from './features/game-studies/LegendsLibrary';
-import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
-import OnlineArena from './features/arena/OnlineArena';
-import TournamentHall from './features/tournaments/TournamentHall';
-import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import {
   BookOpen,
   Cpu,
@@ -30,16 +24,21 @@ import {
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
-import type { ChapterMeta } from './types/chess';
+import type { ChapterMeta, SkillCategory, SkillRatings } from './types/chess';
+import { S1_C1_CONTENT } from './data/lessons/s1-c1';
+import ChapterEngine from './features/academy/ChapterEngine';
+import DiagnosticAssessment from './features/assessment/DiagnosticAssessment';
+import TournamentHall from './features/tournaments/TournamentHall';
 import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
+import LegendsLibrary from './features/game-studies/LegendsLibrary';
 
 type Page =
   | 'Dashboard'
   | 'Chess Academy'
   | 'Play vs Computer'
-  | 'Tournaments'
   | 'Puzzle World'
+  | 'Tournaments'
   | 'Online Arena'
   | 'AI Grandmaster'
   | 'Legends Library'
@@ -57,6 +56,26 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Skill Profile', icon: Trophy },
 ];
 
+function categoryToRatingKey(category: SkillCategory): keyof SkillRatings {
+  switch (category) {
+    case 'tactics':
+      return 'tactical';
+    case 'calculation':
+      return 'calculation';
+    case 'openings':
+    case 'preparation':
+      return 'opening';
+    case 'positional':
+    case 'middlegame':
+    case 'master_games':
+      return 'positional';
+    case 'endgame':
+      return 'endgame';
+    default:
+      return 'practical';
+  }
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('Dashboard');
   const [search, setSearch] = useState('');
@@ -64,7 +83,13 @@ export default function App() {
   const [selected, setSelected] = useState<ChapterMeta | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const { profile, overallRating, masteredCount, recordChapterResult } = usePlayerStore();
+  const {
+    profile,
+    overallRating,
+    masteredCount,
+    recordChapterResult,
+    applyDiagnosticRatings,
+  } = usePlayerStore();
 
   const isUnlocked = (chapter: ChapterMeta) =>
     chapter.prerequisites.every((reqId) => profile.mastery[reqId]?.mastered);
@@ -132,13 +157,13 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="upgrade-card">
             <Sparkles size={18} />
-            <b>Milestone 1 Active</b>
-            <p>Advanced 12-stage schema & 7-dimension rating profile.</p>
+            <b>Chess Legends Lab</b>
+            <p>Diagnostic calibration, 6-phase engine, Stockfish 19 & Tournaments.</p>
             <button onClick={() => navigate('Chess Academy')}>
               Open Academy <ChevronRight size={14} />
             </button>
           </div>
-          <small className="version">CHESS LEGENDS · M1</small>
+          <small className="version">CHESS LEGENDS · V2</small>
         </div>
       </aside>
 
@@ -230,7 +255,7 @@ export default function App() {
                 <h3>{nextReadyChapter.title}</h3>
                 <p>{nextReadyChapter.objectives[0]}</p>
                 <button className="primary" onClick={() => setSelected(nextReadyChapter)}>
-                  <Play size={16} fill="currentColor" /> Inspect Chapter
+                  <Play size={16} fill="currentColor" /> Start Chapter
                 </button>
               </div>
               <div className="continue-art">♔</div>
@@ -343,19 +368,6 @@ export default function App() {
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Legends Library' && <LegendsLibrary />}
         {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}
-        {page === 'AI Grandmaster' && (
-  <AiGrandmasterCoach
-    profile={profile}
-    overallRating={overallRating}
-    onLaunchTask={(targetPage, chapterId) => {
-      navigate(targetPage);
-      if (chapterId) {
-        const ch = ALL_CHAPTERS.find((c) => c.id === chapterId);
-        if (ch) setSelected(ch);
-      }
-    }}
-  />
-)}
 
         {page === 'Skill Profile' && (
           <div className="content">
@@ -383,49 +395,74 @@ export default function App() {
           </div>
         )}
 
-       {page === 'Online Arena' && <OnlineArena />}
+        {page === 'Online Arena' && (
+          <div className="content placeholder">
+            <div className="eyebrow">PLANNED MILESTONE</div>
+            <h1>Online Arena</h1>
+            <p className="muted">
+              Authoritative real-time multiplayer (server clocks, matchmaking, and move validation)
+              is scheduled for Milestone 7. Use &quot;Play vs Computer&quot; for local bot practice.
+            </p>
+            <button className="primary" onClick={() => navigate('Chess Academy')}>
+              Return to Chess Academy <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </main>
 
-      {selected && selected.id === 's1-c1' && (
-     <ChapterEngine
-       chapter={selected}
-       content={S1_C1_CONTENT}
-       onClose={() => setSelected(null)}
-       onExamComplete={(acc) =>
-         recordChapterResult(selected.id, acc, selected.xpReward, 'tactical')
-       }
-     />
-   )}
+      {selected && selected.id === 's0-c1' && (
+        <DiagnosticAssessment
+          onClose={() => setSelected(null)}
+          onComplete={(ratings) => applyDiagnosticRatings(ratings, selected.xpReward)}
+        />
+      )}
 
-   {selected && selected.id !== 's1-c1' && (
-     <div className="overlay" onClick={() => setSelected(null)}>
-       <div className="modal" onClick={(e) => e.stopPropagation()}>
-         <button className="icon-btn close" onClick={() => setSelected(null)}>
-           <X size={18} />
-         </button>
-         <div className="modal-kicker">
-           STAGE {String(selected.stageId).padStart(2, '0')} · TARGET {selected.targetRating}
-         </div>
-         <h2>{selected.title}</h2>
-         <p className="muted">
-           Scheduled chapter. Content will be added only after FEN, solution, and engine validation.
-         </p>
-         <div className="challenge-box">
-           <b>Skill Objectives</b>
-           {selected.objectives.map((obj, i) => (
-             <p key={i} style={{ marginTop: '4px' }}>
-               • {obj}
-             </p>
-           ))}
-         </div>
-         <div className="modal-stats">
-           <div><Clock3 /><strong>{selected.estimatedMinutes} min</strong></div>
-           <div><Target /><strong>85% to master</strong></div>
-           <div><Zap /><strong>{selected.xpReward} XP</strong></div>
-         </div>
-       </div>
-     </div>
-   )}
+      {selected && selected.id === 's1-c1' && (
+        <ChapterEngine
+          chapter={selected}
+          content={S1_C1_CONTENT}
+          onClose={() => setSelected(null)}
+          onExamComplete={(accuracy) =>
+            recordChapterResult(
+              selected.id,
+              accuracy,
+              selected.xpReward,
+              categoryToRatingKey(selected.skillCategory)
+            )
+          }
+        />
+      )}
+
+      {selected && selected.id !== 's0-c1' && selected.id !== 's1-c1' && (
+        <div className="overlay" onClick={() => setSelected(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="icon-btn close" onClick={() => setSelected(null)}>
+              <X size={18} />
+            </button>
+            <div className="modal-kicker">
+              STAGE {String(selected.stageId).padStart(2, '0')} · TARGET {selected.targetRating}
+            </div>
+            <h2>{selected.title}</h2>
+            <p className="muted">
+              Scheduled chapter. Content will be added only after FEN, solution, and engine
+              validation.
+            </p>
+            <div className="challenge-box">
+              <b>Skill Objectives</b>
+              {selected.objectives.map((obj, i) => (
+                <p key={i} style={{ marginTop: '4px' }}>
+                  - {obj}
+                </p>
+              ))}
+            </div>
+            <div className="modal-stats">
+              <div><Clock3 /><strong>{selected.estimatedMinutes} min</strong></div>
+              <div><Target /><strong>85% to master</strong></div>
+              <div><Zap /><strong>{selected.xpReward} XP</strong></div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import type { PlayerProfile, SkillRatings } from '../types/chess';
-import { calculateNextReviewDate } from '../services/adaptive/trainingEngine';
 
 const STORAGE_KEY = 'chess-legends-profile-v2';
 
@@ -43,7 +42,6 @@ export function usePlayerStore() {
   const recordChapterResult = useCallback(
     (chapterId: string, accuracy: number, xpReward: number, ratingKey: keyof SkillRatings) => {
       const existing = profile.mastery[chapterId];
-      const attempts = (existing?.attempts ?? 0) + 1;
       const mastered = accuracy >= 85;
       const ratingDelta = mastered ? 25 : accuracy >= 60 ? 5 : -10;
 
@@ -60,9 +58,31 @@ export function usePlayerStore() {
             chapterId,
             accuracy: Math.max(existing?.accuracy ?? 0, accuracy),
             mastered: existing?.mastered || mastered,
-            attempts,
+            attempts: (existing?.attempts ?? 0) + 1,
             lastPracticedAt: new Date().toISOString(),
-            nextReviewAt: calculateNextReviewDate(accuracy, attempts),
+          },
+        },
+      };
+      save(next);
+    },
+    [profile, save]
+  );
+
+  const applyDiagnosticRatings = useCallback(
+    (calibratedRatings: SkillRatings, xpBonus: number) => {
+      const next: PlayerProfile = {
+        ...profile,
+        diagnosticCompleted: true,
+        xp: profile.diagnosticCompleted ? profile.xp : profile.xp + xpBonus,
+        ratings: calibratedRatings,
+        mastery: {
+          ...profile.mastery,
+          's0-c1': {
+            chapterId: 's0-c1',
+            accuracy: 100,
+            mastered: true,
+            attempts: (profile.mastery['s0-c1']?.attempts ?? 0) + 1,
+            lastPracticedAt: new Date().toISOString(),
           },
         },
       };
@@ -76,5 +96,6 @@ export function usePlayerStore() {
     overallRating: computeOverallRating(profile.ratings),
     masteredCount: Object.values(profile.mastery).filter((m) => m.mastered).length,
     recordChapterResult,
+    applyDiagnosticRatings,
   };
 }

@@ -218,3 +218,29 @@ describe('Stage 5 Chapter 1 (Dynamic Compensation & Exchange Sacrifices) — FEN
     }
   });
 });
+
+import { S7_C1_CONTENT } from '../data/lessons/s7-c1';
+
+describe('Stage 7 Chapter 1 (Practical Chances Under Time Pressure) — FEN & Move Validation', () => {
+  it('validates all visual demo FENs', () => {
+    for (const step of S7_C1_CONTENT.demo.steps) {
+      expect(() => new Chess(step.fen)).not.toThrow();
+    }
+  });
+
+  it('validates guided analysis FEN, expected move, and all candidate moves', () => {
+    const { fen, expectedMove, candidates } = S7_C1_CONTENT.guided;
+    expect(() => new Chess(fen)).not.toThrow();
+    assertValidUciMove(fen, expectedMove);
+    for (const candidate of candidates) {
+      assertValidUciMove(fen, candidate.uci);
+    }
+  });
+
+  it('validates all independent challenge and exam FENs and solutions', () => {
+    for (const task of [...S7_C1_CONTENT.challenges, ...S7_C1_CONTENT.exam]) {
+      expect(() => new Chess(task.fen)).not.toThrow();
+      assertValidUciMove(task.fen, task.expectedMove);
+    }
+  });
+});

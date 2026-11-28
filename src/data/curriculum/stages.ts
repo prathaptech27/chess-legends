@@ -231,7 +231,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Choose practical, high-pressure moves over brittle engine lines'],
         estimatedMinutes: 30,
         xpReward: 300,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

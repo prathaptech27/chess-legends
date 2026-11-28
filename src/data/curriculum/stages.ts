@@ -187,7 +187,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Trade material for long-term dark-square control and initiative'],
         estimatedMinutes: 40,
         xpReward: 350,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

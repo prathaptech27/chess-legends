@@ -40,6 +40,7 @@ import { S1_C2_CONTENT } from './data/lessons/s1-c2';
 import { S2_C1_CONTENT } from './data/lessons/s2-c1';
 import { S3_C1_CONTENT } from './data/lessons/s3-c1';
 import { S4_C1_CONTENT } from './data/lessons/s4-c1';
+import { S5_C1_CONTENT } from './data/lessons/s5-c1';
 import { S6_C1_CONTENT } from './data/lessons/s6-c1';
 
 type Page =
@@ -59,6 +60,7 @@ const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
   's2-c1': S2_C1_CONTENT,
   's3-c1': S3_C1_CONTENT,
   's4-c1': S4_C1_CONTENT,
+  's5-c1': S5_C1_CONTENT,
   's6-c1': S6_C1_CONTENT,
 };
 

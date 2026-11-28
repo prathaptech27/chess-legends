@@ -26,12 +26,19 @@ import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
 import type { ChapterMeta, SkillCategory, SkillRatings } from './types/chess';
 import { S1_C1_CONTENT } from './data/lessons/s1-c1';
+import { S1_C2_CONTENT } from './data/lessons/s1-c2';
+import type { ChapterContent } from './types/chapterEngine';
 import ChapterEngine from './features/academy/ChapterEngine';
 import DiagnosticAssessment from './features/assessment/DiagnosticAssessment';
 import TournamentHall from './features/tournaments/TournamentHall';
 import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
+
+const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
+  's1-c1': S1_C1_CONTENT,
+  's1-c2': S1_C2_CONTENT,
+};
 
 type Page =
   | 'Dashboard'
@@ -417,15 +424,15 @@ export default function App() {
         />
       )}
 
-      {selected && selected.id === 's1-c1' && (
+      {selected && CHAPTER_CONTENT_MAP[selected.id] && (
         <ChapterEngine
           chapter={selected}
-          content={S1_C1_CONTENT}
+          content={CHAPTER_CONTENT_MAP[selected.id]}
           onClose={() => setSelected(null)}
-          onExamComplete={(accuracy) =>
+          onExamComplete={(acc) =>
             recordChapterResult(
               selected.id,
-              accuracy,
+              acc,
               selected.xpReward,
               categoryToRatingKey(selected.skillCategory)
             )
@@ -433,7 +440,7 @@ export default function App() {
         />
       )}
 
-      {selected && selected.id !== 's0-c1' && selected.id !== 's1-c1' && (
+      {selected && selected.id !== 's0-c1' && !CHAPTER_CONTENT_MAP[selected.id] && (
         <div className="overlay" onClick={() => setSelected(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <button className="icon-btn close" onClick={() => setSelected(null)}>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Cpu,
   Swords,
   Puzzle,
   Brain,
@@ -21,125 +22,59 @@ import {
   Clock3,
   Sparkles,
 } from 'lucide-react';
-import { stages, totalChapters, type Chapter } from './data/curriculum';
-import { chapterChallenges, defaultChallenge } from './data/lessons';
-import ChessBoard from './components/ChessBoard';
+import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
+import { usePlayerStore } from './store/usePlayerStore';
+import type { ChapterMeta } from './types/chess';
 import Arena from './components/Arena';
+import PuzzleWorld from './components/PuzzleWorld';
 
 type Page =
   | 'Dashboard'
-  | 'Chess School'
-  | 'Online Arena'
+  | 'Chess Academy'
+  | 'Play vs Computer'
   | 'Puzzle World'
+  | 'Online Arena'
   | 'AI Grandmaster'
   | 'Legends Library'
-  | 'My Progress';
-
-interface ProgressState {
-  completed: number[];
-  xp: number;
-  streak: number;
-}
+  | 'Skill Profile';
 
 const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] = [
   { name: 'Dashboard', icon: Star },
-  { name: 'Chess School', icon: BookOpen },
-  { name: 'Online Arena', icon: Swords },
+  { name: 'Chess Academy', icon: BookOpen },
   { name: 'Puzzle World', icon: Puzzle },
+  { name: 'Play vs Computer', icon: Cpu },
+  { name: 'Online Arena', icon: Swords },
   { name: 'AI Grandmaster', icon: Brain },
   { name: 'Legends Library', icon: Library },
-  { name: 'My Progress', icon: Trophy },
+  { name: 'Skill Profile', icon: Trophy },
 ];
-
-const initialProgress: ProgressState = { completed: [], xp: 0, streak: 1 };
 
 export default function App() {
   const [page, setPage] = useState<Page>('Dashboard');
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState('all');
-  const [selected, setSelected] = useState<Chapter | null>(null);
+  const [selected, setSelected] = useState<ChapterMeta | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const [playing, setPlaying] = useState(false);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [resetCount, setResetCount] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const { profile, overallRating, masteredCount } = usePlayerStore();
 
-  const [progress, setProgress] = useState<ProgressState>(() => {
-    try {
-      const saved = localStorage.getItem('chess-legends-progress');
-      return saved ? JSON.parse(saved) : initialProgress;
-    } catch {
-      return initialProgress;
-    }
-  });
+  const isUnlocked = (chapter: ChapterMeta) =>
+    chapter.prerequisites.every((reqId) => profile.mastery[reqId]?.mastered);
 
-  const completedSet = useMemo(() => new Set(progress.completed), [progress.completed]);
-  const isUnlocked = (id: number) => id === 1 || completedSet.has(id - 1);
-
-  const activeChallenges = selected
-    ? chapterChallenges[selected.id] ?? defaultChallenge
-    : [];
-  const currentChallenge = activeChallenges[stepIndex];
-
-  const openChapter = (chapter: Chapter) => {
-    setSelected(chapter);
-    setPlaying(false);
-    setStepIndex(0);
-    setResetCount(0);
-    setFeedback(null);
-  };
-
-  const handleMove = (move: { from: string; to: string }) => {
-    if (!currentChallenge) return;
-    const played = `${move.from}${move.to}`;
-
-    if (played === currentChallenge.expectedMove) {
-      if (stepIndex + 1 < activeChallenges.length) {
-        setFeedback('Correct! Loading next challenge...');
-        setTimeout(() => {
-          setStepIndex((i) => i + 1);
-          setResetCount(0);
-          setFeedback(null);
-        }, 900);
-      } else {
-        setFeedback('Chapter mastered! Click "Complete & Claim XP" below.');
-      }
-    } else {
-      setFeedback(`Not quite. Hint: ${currentChallenge.hint}`);
-      setTimeout(() => {
-        setResetCount((c) => c + 1);
-      }, 900);
-    }
-  };
-
-  const completeChapter = (chapter: Chapter) => {
-    if (completedSet.has(chapter.id)) return;
-    const next: ProgressState = {
-      ...progress,
-      completed: [...progress.completed, chapter.id],
-      xp: progress.xp + chapter.xp,
-    };
-    setProgress(next);
-    localStorage.setItem('chess-legends-progress', JSON.stringify(next));
-    setSelected(null);
-  };
-
-  const allChapters = useMemo(() => stages.flatMap((s) => s.chapters), []);
-  const currentChapter = allChapters.find((c) => !completedSet.has(c.id)) ?? allChapters[0];
+  const nextReadyChapter =
+    ALL_CHAPTERS.find((c) => c.status === 'ready' && !profile.mastery[c.id]?.mastered) ??
+    ALL_CHAPTERS[1];
 
   const filteredStages = useMemo(
     () =>
-      stages
-        .map((s) => ({
-          ...s,
-          chapters: s.chapters.filter(
-            (c) =>
-              (stageFilter === 'all' || String(s.id) === stageFilter) &&
-              c.title.toLowerCase().includes(search.toLowerCase())
-          ),
-        }))
-        .filter((s) => s.chapters.length > 0),
+      ADVANCED_STAGES.map((s) => ({
+        ...s,
+        chapters: s.chapters.filter(
+          (c) =>
+            (stageFilter === 'all' || String(s.id) === stageFilter) &&
+            c.title.toLowerCase().includes(search.toLowerCase())
+        ),
+      })).filter((s) => s.chapters.length > 0),
     [search, stageFilter]
   );
 
@@ -164,13 +99,13 @@ export default function App() {
         <div className="profile">
           <div className="avatar">P</div>
           <div>
-            <b>Chess Explorer</b>
-            <small>Rookie · Level 1</small>
+            <b>Training Rating: {overallRating}</b>
+            <small>{masteredCount} Chapters Mastered</small>
           </div>
           <ChevronRight size={15} />
         </div>
 
-        <div className="nav-label">YOUR ACADEMY</div>
+        <div className="nav-label">TRAINING LABORATORY</div>
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -181,7 +116,7 @@ export default function App() {
             >
               <Icon size={18} />
               <span>{item.name}</span>
-              {item.name === 'Chess School' && <small>{totalChapters}</small>}
+              {item.name === 'Chess Academy' && <small>{ALL_CHAPTERS.length}</small>}
             </button>
           );
         })}
@@ -189,13 +124,13 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="upgrade-card">
             <Sparkles size={18} />
-            <b>Unlock your potential</b>
-            <p>Your journey to chess mastery starts with one move.</p>
-            <button onClick={() => navigate('Chess School')}>
-              Explore academy <ChevronRight size={14} />
+            <b>Milestone 1 Active</b>
+            <p>Advanced 12-stage schema & 7-dimension rating profile.</p>
+            <button onClick={() => navigate('Chess Academy')}>
+              Open Academy <ChevronRight size={14} />
             </button>
           </div>
-          <small className="version">CHESS LEGENDS · V0.3</small>
+          <small className="version">CHESS LEGENDS · M1</small>
         </div>
       </aside>
 
@@ -207,12 +142,12 @@ export default function App() {
             <Menu size={19} />
           </button>
           <div className="breadcrumb">
-            Academy <ChevronRight size={14} /> <b>{page}</b>
+            Laboratory <ChevronRight size={14} /> <b>{page}</b>
           </div>
           <div className="top-actions">
             <div className="streak">
               <Flame size={17} />
-              <b>{progress.streak}</b>
+              <b>{profile.streak}</b>
               <span>day streak</span>
             </div>
             <button className="icon-btn" aria-label="Notifications">
@@ -227,121 +162,86 @@ export default function App() {
             <div className="welcome-row">
               <div>
                 <div className="eyebrow">
-                  <Sparkles size={14} /> YOUR CHESS JOURNEY
+                  <Sparkles size={14} /> ADVANCED CHESS ACADEMY
                 </div>
                 <h1>
-                  Every master was
+                  Think deeper.
                   <br />
-                  once a <em>beginner.</em>
+                  Calculate <em>precisely.</em>
                 </h1>
-                <p className="muted">Your next move is the beginning of something great.</p>
+                <p className="muted">
+                  Structured training for players progressing from club level toward mastery.
+                </p>
               </div>
               <div className="hero-piece">♞</div>
             </div>
 
             <div className="stats-grid">
               <div className="stat-card">
-                <div className="stat-icon gold">
-                  <Zap size={17} />
-                </div>
-                <small>TOTAL XP</small>
-                <strong>{progress.xp.toLocaleString()}</strong>
-                <p>Keep learning to earn more</p>
+                <div className="stat-icon blue"><Target size={17} /></div>
+                <small>TRAINING RATING</small>
+                <strong>{overallRating}</strong>
+                <p>7-dimension composite</p>
               </div>
               <div className="stat-card">
-                <div className="stat-icon orange">
-                  <Flame size={17} />
-                </div>
-                <small>DAY STREAK</small>
-                <strong>{progress.streak} day</strong>
-                <p>Come back tomorrow</p>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon green">
-                  <Trophy size={17} />
-                </div>
-                <small>CHAPTERS</small>
+                <div className="stat-icon green"><Trophy size={17} /></div>
+                <small>MASTERED</small>
                 <strong>
-                  {progress.completed.length}/{totalChapters}
+                  {masteredCount}/{ALL_CHAPTERS.length}
                 </strong>
-                <p>Academy progress</p>
+                <p>85%+ accuracy required</p>
               </div>
               <div className="stat-card">
-                <div className="stat-icon blue">
-                  <Target size={17} />
-                </div>
-                <small>SKILL RATING</small>
-                <strong>—</strong>
-                <p>Play games to establish</p>
+                <div className="stat-icon gold"><Zap size={17} /></div>
+                <small>TOTAL XP</small>
+                <strong>{profile.xp.toLocaleString()}</strong>
+                <p>Supplementary progress</p>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon orange"><Flame size={17} /></div>
+                <small>STREAK</small>
+                <strong>{profile.streak} day</strong>
+                <p>Daily calculation habit</p>
               </div>
             </div>
 
             <div className="section-heading">
               <div>
-                <h2>Continue your journey</h2>
-                <p>Pick up right where you left off.</p>
+                <h2>Recommended Training</h2>
+                <p>Next available chapter in your mastery path.</p>
               </div>
-              <button className="text-button" onClick={() => navigate('Chess School')}>
-                View curriculum <ChevronRight size={16} />
+              <button className="text-button" onClick={() => navigate('Chess Academy')}>
+                Full curriculum <ChevronRight size={16} />
               </button>
             </div>
 
             <div className="continue-card">
               <div className="continue-icon">♟</div>
               <div className="continue-info">
-                <small>CHAPTER {String(currentChapter.id).padStart(3, '0')}</small>
-                <h3>{currentChapter.title}</h3>
-                <p>Start with a focused lesson and practice what you learn.</p>
-                <button className="primary" onClick={() => openChapter(currentChapter)}>
-                  <Play size={16} fill="currentColor" /> Continue chapter
+                <small>TARGET RATING {nextReadyChapter.targetRating}</small>
+                <h3>{nextReadyChapter.title}</h3>
+                <p>{nextReadyChapter.objectives[0]}</p>
+                <button className="primary" onClick={() => setSelected(nextReadyChapter)}>
+                  <Play size={16} fill="currentColor" /> Inspect Chapter
                 </button>
               </div>
               <div className="continue-art">♔</div>
             </div>
-
-            <div className="section-heading">
-              <div>
-                <h2>Your learning path</h2>
-                <p>12 stages. Structured progression from beginner to master.</p>
-              </div>
-            </div>
-
-            <div className="stage-mini-grid">
-              {stages.slice(0, 4).map((s, i) => (
-                <div
-                  className="stage-mini"
-                  key={s.id}
-                  onClick={() => {
-                    setStageFilter(String(s.id));
-                    navigate('Chess School');
-                  }}
-                >
-                  <span className="stage-number">{String(s.id).padStart(2, '0')}</span>
-                  <div>
-                    <b>{s.title}</b>
-                    <small>
-                      {s.chapters.length} chapters ·{' '}
-                      {i === 0 ? 'Start here' : i === 1 ? 'Build confidence' : 'Unlock as you progress'}
-                    </small>
-                  </div>
-                  <ChevronRight size={17} />
-                </div>
-              ))}
-            </div>
           </div>
         )}
 
-        {page === 'Chess School' && (
+        {page === 'Chess Academy' && (
           <div className="content">
             <div className="page-head">
               <div className="eyebrow">
-                <BookOpen size={14} /> THE CHESS ACADEMY
+                <BookOpen size={14} /> 12-STAGE MASTER CURRICULUM
               </div>
               <h1>
                 Master the <em>64 squares.</em>
               </h1>
               <p className="muted">
-                A structured journey from your first move to advanced chess understanding.
+                Stages 0–11 assume full knowledge of chess rules. Mastery requires verified accuracy,
+                not button clicks.
               </p>
             </div>
 
@@ -349,16 +249,16 @@ export default function App() {
               <div className="search-box">
                 <Search size={17} />
                 <input
-                  placeholder="Search chapters or skills..."
+                  placeholder="Search chapters or themes..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
               <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
-                <option value="all">All stages</option>
-                {stages.map((s) => (
+                <option value="all">All stages (0–11)</option>
+                {ADVANCED_STAGES.map((s) => (
                   <option value={String(s.id)} key={s.id}>
-                    Stage {s.id}: {s.title}
+                    {s.code}: {s.title}
                   </option>
                 ))}
               </select>
@@ -366,42 +266,44 @@ export default function App() {
 
             <div className="stage-list">
               {filteredStages.map((s) => {
-                const doneInStage = s.chapters.filter((c) => completedSet.has(c.id)).length;
-                const pct = Math.round((doneInStage / s.chapters.length) * 100);
+                const masteredInStage = s.chapters.filter(
+                  (c) => profile.mastery[c.id]?.mastered
+                ).length;
+                const pct = Math.round((masteredInStage / s.chapters.length) * 100);
                 return (
                   <section className="stage-block" key={s.id}>
                     <div className="stage-head">
                       <div className="stage-badge">{String(s.id).padStart(2, '0')}</div>
                       <div className="stage-title">
-                        <small>{s.category}</small>
+                        <small>{s.code}</small>
                         <h2>{s.title}</h2>
-                        <p>
-                          {s.chapters.length} chapters · {doneInStage} completed
-                        </p>
+                        <p>{s.subtitle}</p>
                       </div>
                       <div className="stage-progress">
                         <div className="progress-track">
                           <div style={{ width: `${pct}%` }} />
                         </div>
-                        <small>{pct}%</small>
+                        <small>{pct}% mastered</small>
                       </div>
                     </div>
 
                     <div className="chapter-grid">
                       {s.chapters.map((c) => {
-                        const done = completedSet.has(c.id);
-                        const unlocked = isUnlocked(c.id);
+                        const mastered = Boolean(profile.mastery[c.id]?.mastered);
+                        const unlocked = isUnlocked(c);
                         return (
                           <button
                             key={c.id}
-                            className={`chapter-card ${!unlocked && !done ? 'locked' : ''} ${
-                              done ? 'complete' : ''
+                            className={`chapter-card ${!unlocked ? 'locked' : ''} ${
+                              mastered ? 'complete' : ''
                             }`}
-                            onClick={() => (unlocked || done ? openChapter(c) : null)}
+                            onClick={() => setSelected(c)}
                           >
                             <div className="chapter-top">
-                              <span>CH. {String(c.id).padStart(3, '0')}</span>
-                              {done ? (
+                              <span>
+                                {c.status === 'ready' ? 'READY' : 'PLANNED'} · {c.targetRating}
+                              </span>
+                              {mastered ? (
                                 <CheckCircle2 size={17} />
                               ) : !unlocked ? (
                                 <Lock size={15} />
@@ -412,10 +314,10 @@ export default function App() {
                             <b>{c.title}</b>
                             <div className="chapter-bottom">
                               <span>
-                                <BookOpen size={13} /> {c.lessonCount} lessons
+                                <Clock3 size={13} /> {c.estimatedMinutes}m
                               </span>
                               <span>
-                                <Zap size={13} /> {c.xp} XP
+                                <Zap size={13} /> {c.xpReward} XP
                               </span>
                             </div>
                           </button>
@@ -429,32 +331,48 @@ export default function App() {
           </div>
         )}
 
-        {page === 'Online Arena' && <Arena />}
+        {page === 'Play vs Computer' && <Arena />}
+        {page === 'Puzzle World' && <PuzzleWorld />}
 
-        {page !== 'Dashboard' && page !== 'Chess School' && page !== 'Online Arena' && (
+        {page === 'Skill Profile' && (
+          <div className="content">
+            <div className="page-head">
+              <div className="eyebrow">
+                <Trophy size={14} /> 7-DIMENSION SKILL PROFILE
+              </div>
+              <h1>
+                Overall Rating: <em>{overallRating}</em>
+              </h1>
+              <p className="muted">
+                Ratings update from verified chapter exams, calculation labs, and engine-checked
+                puzzles.
+              </p>
+            </div>
+            <div className="stats-grid">
+              {Object.entries(profile.ratings).map(([key, val]) => (
+                <div className="stat-card" key={key}>
+                  <small>{key.toUpperCase()} RATING</small>
+                  <strong>{val}</strong>
+                  <p>Performance-based</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(page === 'Online Arena' ||
+          page === 'AI Grandmaster' ||
+          page === 'Legends Library') && (
           <div className="content placeholder">
-            <div className="eyebrow">UPCOMING MODULE</div>
+            <div className="eyebrow">PLANNED MILESTONE</div>
             <h1>{page}</h1>
             <p className="muted">
-              This module is scheduled for the next development phase.
+              {page === 'Online Arena'
+                ? 'Authoritative real-time multiplayer (server clocks, matchmaking, and move validation) is scheduled for Milestone 7. Use "Play vs Computer" for local bot practice.'
+                : 'This module is scheduled in the engineering roadmap and will not be faked with placeholder data.'}
             </p>
-            <div className="roadmap-box">
-              <b>Development roadmap</b>
-              <div>
-                <CheckCircle2 size={16} /> Academy interface & 12-stage curriculum
-              </div>
-              <div>
-                <CheckCircle2 size={16} /> Interactive chessboard & Stage 1 lessons
-              </div>
-              <div>
-                <CheckCircle2 size={16} /> Play vs AI mode in Online Arena
-              </div>
-              <div>
-                <Clock3 size={16} /> Puzzle World & adaptive AI coach
-              </div>
-            </div>
-            <button className="primary" onClick={() => navigate('Chess School')}>
-              Explore Chess School <ChevronRight size={16} />
+            <button className="primary" onClick={() => navigate('Chess Academy')}>
+              Return to Chess Academy <ChevronRight size={16} />
             </button>
           </div>
         )}
@@ -467,61 +385,27 @@ export default function App() {
               <X size={18} />
             </button>
             <div className="modal-kicker">
-              CHAPTER {String(selected.id).padStart(3, '0')} · {selected.difficulty}
+              STAGE {String(selected.stageId).padStart(2, '0')} · TARGET {selected.targetRating}
             </div>
             <h2>{selected.title}</h2>
-
-            {!playing ? (
-              <>
-                <p className="muted">
-                  Master this concept through interactive board challenges.
+            <p className="muted">
+              {selected.status === 'ready'
+                ? 'Reference chapter ready for Milestone 2 interactive engine (Concept → Demo → Guided Analysis → Challenges → Mastery Exam).'
+                : 'Scheduled chapter. Content will be added only after FEN, solution, and engine validation.'}
+            </p>
+            <div className="challenge-box">
+              <b>Skill Objectives</b>
+              {selected.objectives.map((obj, i) => (
+                <p key={i} style={{ marginTop: '4px' }}>
+                  • {obj}
                 </p>
-                <div className="modal-stats">
-                  <div>
-                    <BookOpen />
-                    <strong>{activeChallenges.length} tasks</strong>
-                  </div>
-                  <div>
-                    <Target />
-                    <strong>Interactive</strong>
-                  </div>
-                  <div>
-                    <Zap />
-                    <strong>{selected.xp} XP</strong>
-                  </div>
-                </div>
-                <button className="primary full" onClick={() => setPlaying(true)}>
-                  <Play size={16} fill="currentColor" /> Start Chapter
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="challenge-box">
-                  <b>
-                    Task {stepIndex + 1}/{activeChallenges.length}: {currentChallenge.title}
-                  </b>
-                  <p>{currentChallenge.instruction}</p>
-                </div>
-
-                <ChessBoard
-                  key={`${selected.id}-${stepIndex}-${resetCount}`}
-                  fen={currentChallenge.fen}
-                  onMove={handleMove}
-                />
-
-                {feedback && <div className="feedback-bar">{feedback}</div>}
-
-                <button
-                  className="primary full"
-                  onClick={() => completeChapter(selected)}
-                  disabled={completedSet.has(selected.id)}
-                >
-                  <CheckCircle2 size={17} />
-                  {completedSet.has(selected.id) ? 'Chapter Completed' : 'Complete & Claim XP'}
-                  <span>+{selected.xp} XP</span>
-                </button>
-              </>
-            )}
+              ))}
+            </div>
+            <div className="modal-stats">
+              <div><Clock3 /><strong>{selected.estimatedMinutes} min</strong></div>
+              <div><Target /><strong>85% to master</strong></div>
+              <div><Zap /><strong>{selected.xpReward} XP</strong></div>
+            </div>
           </div>
         </div>
       )}

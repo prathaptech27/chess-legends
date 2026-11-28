@@ -141,7 +141,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Link opening move orders to middlegame pawn breaks'],
         estimatedMinutes: 30,
         xpReward: 250,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

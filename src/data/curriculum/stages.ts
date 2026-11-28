@@ -209,7 +209,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Convert winning king-and-pawn endings with exact calculation'],
         estimatedMinutes: 35,
         xpReward: 300,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

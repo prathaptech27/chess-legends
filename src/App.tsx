@@ -39,6 +39,7 @@ import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import { S1_C2_CONTENT } from './data/lessons/s1-c2';
 import { S2_C1_CONTENT } from './data/lessons/s2-c1';
 import { S4_C1_CONTENT } from './data/lessons/s4-c1';
+import { S6_C1_CONTENT } from './data/lessons/s6-c1';
 
 type Page =
   | 'Dashboard'
@@ -56,6 +57,7 @@ const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
   's1-c2': S1_C2_CONTENT,
   's2-c1': S2_C1_CONTENT,
   's4-c1': S4_C1_CONTENT,
+  's6-c1': S6_C1_CONTENT,
 };
 
 function mapCategoryToRatingKey(category: ChapterMeta['skillCategory']): keyof SkillRatings {

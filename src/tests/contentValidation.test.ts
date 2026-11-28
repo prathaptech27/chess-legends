@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest';
+import { Chess } from 'chess.js';
+import { S1_C1_CONTENT } from '../data/lessons/s1-c1';
+import { MASTER_GAMES } from '../data/games/masterGames';
+
+function assertValidUciMove(fen: string, uci: string) {
+  const chess = new Chess(fen);
+  const from = uci.slice(0, 2);
+  const to = uci.slice(2, 4);
+  const promotion = uci[4] || 'q';
+  const result = chess.move({ from, to, promotion });
+  expect(result, `Expected legal move ${uci} in FEN: ${fen}`).not.toBeNull();
+}
+
+describe('Stage 1 Chapter 1 — FEN & Move Validation', () => {
+  it('validates all visual demo FENs', () => {
+    for (const step of S1_C1_CONTENT.demo.steps) {
+      expect(() => new Chess(step.fen)).not.toThrow();
+    }
+  });
+
+  it('validates guided analysis FEN, expected move, and all candidate moves', () => {
+    const { fen, expectedMove, candidates } = S1_C1_CONTENT.guided;
+    expect(() => new Chess(fen)).not.toThrow();
+    assertValidUciMove(fen, expectedMove);
+
+    for (const candidate of candidates) {
+      assertValidUciMove(fen, candidate.uci);
+    }
+  });
+
+  it('validates all independent challenge FENs and solutions', () => {
+    for (const task of S1_C1_CONTENT.challenges) {
+      expect(() => new Chess(task.fen)).not.toThrow();
+      assertValidUciMove(task.fen, task.expectedMove);
+    }
+  });
+
+  it('validates all mastery exam FENs and solutions', () => {
+    for (const task of S1_C1_CONTENT.exam) {
+      expect(() => new Chess(task.fen)).not.toThrow();
+      assertValidUciMove(task.fen, task.expectedMove);
+    }
+  });
+});
+
+describe('Master Game Library — Legal SAN & Critical Moments', () => {
+  for (const game of MASTER_GAMES) {
+    it(`replays ${game.title} (${game.year}) legally and verifies critical moments`, () => {
+      const chess = new Chess();
+
+      game.moves.forEach((san, ply) => {
+        const critical = game.criticalMoments.find((m) => m.ply === ply);
+        if (critical) {
+          expect(san).toBe(critical.masterSan);
+          assertValidUciMove(chess.fen(), critical.masterUci);
+        }
+
+        const move = chess.move(san);
+        expect(move, `Illegal SAN "${san}" at ply ${ply} in ${game.title}`).not.toBeNull();
+      });
+    });
+  }
+});

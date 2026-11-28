@@ -21,67 +21,72 @@ import {
   Zap,
   Clock3,
   Sparkles,
+  Award,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
-import type { ChapterMeta, SkillCategory, SkillRatings } from './types/chess';
-import { S1_C1_CONTENT } from './data/lessons/s1-c1';
-import { S1_C2_CONTENT } from './data/lessons/s1-c2';
+import type { ChapterMeta, SkillRatings } from './types/chess';
 import type { ChapterContent } from './types/chapterEngine';
-import ChapterEngine from './features/academy/ChapterEngine';
-import DiagnosticAssessment from './features/assessment/DiagnosticAssessment';
-import TournamentHall from './features/tournaments/TournamentHall';
 import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
-
-const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
-  's1-c1': S1_C1_CONTENT,
-  's1-c2': S1_C2_CONTENT,
-};
+import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
+import OnlineArena from './features/arena/OnlineArena';
+import TournamentHall from './features/tournaments/TournamentHall';
+import DiagnosticAssessment from './features/assessment/DiagnosticAssessment';
+import ChapterEngine from './features/academy/ChapterEngine';
+import { S1_C1_CONTENT } from './data/lessons/s1-c1';
+import { S1_C2_CONTENT } from './data/lessons/s1-c2';
+import { S2_C1_CONTENT } from './data/lessons/s2-c1';
 
 type Page =
   | 'Dashboard'
   | 'Chess Academy'
   | 'Play vs Computer'
   | 'Puzzle World'
-  | 'Tournaments'
   | 'Online Arena'
+  | 'Tournaments'
   | 'AI Grandmaster'
   | 'Legends Library'
   | 'Skill Profile';
+
+const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
+  's1-c1': S1_C1_CONTENT,
+  's1-c2': S1_C2_CONTENT,
+  's2-c1': S2_C1_CONTENT,
+};
+
+function mapCategoryToRatingKey(category: ChapterMeta['skillCategory']): keyof SkillRatings {
+  switch (category) {
+    case 'calculation':
+      return 'calculation';
+    case 'positional':
+    case 'middlegame':
+      return 'positional';
+    case 'openings':
+    case 'preparation':
+      return 'opening';
+    case 'endgame':
+      return 'endgame';
+    case 'practical':
+    case 'tournament':
+      return 'practical';
+    default:
+      return 'tactical';
+  }
+}
 
 const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] = [
   { name: 'Dashboard', icon: Star },
   { name: 'Chess Academy', icon: BookOpen },
   { name: 'Puzzle World', icon: Puzzle },
   { name: 'Play vs Computer', icon: Cpu },
-  { name: 'Tournaments', icon: Trophy },
   { name: 'Online Arena', icon: Swords },
+  { name: 'Tournaments', icon: Award },
   { name: 'AI Grandmaster', icon: Brain },
   { name: 'Legends Library', icon: Library },
   { name: 'Skill Profile', icon: Trophy },
 ];
-
-function categoryToRatingKey(category: SkillCategory): keyof SkillRatings {
-  switch (category) {
-    case 'tactics':
-      return 'tactical';
-    case 'calculation':
-      return 'calculation';
-    case 'openings':
-    case 'preparation':
-      return 'opening';
-    case 'positional':
-    case 'middlegame':
-    case 'master_games':
-      return 'positional';
-    case 'endgame':
-      return 'endgame';
-    default:
-      return 'practical';
-  }
-}
 
 export default function App() {
   const [page, setPage] = useState<Page>('Dashboard');
@@ -136,7 +141,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="profile">
+        <div className="profile" onClick={() => navigate('Skill Profile')}>
           <div className="avatar">P</div>
           <div>
             <b>Training Rating: {overallRating}</b>
@@ -164,8 +169,8 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="upgrade-card">
             <Sparkles size={18} />
-            <b>Chess Legends Lab</b>
-            <p>Diagnostic calibration, 6-phase engine, Stockfish 19 & Tournaments.</p>
+            <b>Academy Live</b>
+            <p>12-stage curriculum, Stockfish engine & Swiss tournaments.</p>
             <button onClick={() => navigate('Chess Academy')}>
               Open Academy <ChevronRight size={14} />
             </button>
@@ -262,7 +267,7 @@ export default function App() {
                 <h3>{nextReadyChapter.title}</h3>
                 <p>{nextReadyChapter.objectives[0]}</p>
                 <button className="primary" onClick={() => setSelected(nextReadyChapter)}>
-                  <Play size={16} fill="currentColor" /> Start Chapter
+                  <Play size={16} fill="currentColor" /> Launch Chapter
                 </button>
               </div>
               <div className="continue-art">♔</div>
@@ -374,7 +379,22 @@ export default function App() {
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Legends Library' && <LegendsLibrary />}
+        {page === 'Online Arena' && <OnlineArena />}
         {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}
+
+        {page === 'AI Grandmaster' && (
+          <AiGrandmasterCoach
+            profile={profile}
+            overallRating={overallRating}
+            onLaunchTask={(targetPage, chapterId) => {
+              navigate(targetPage);
+              if (chapterId) {
+                const ch = ALL_CHAPTERS.find((c) => c.id === chapterId);
+                if (ch) setSelected(ch);
+              }
+            }}
+          />
+        )}
 
         {page === 'Skill Profile' && (
           <div className="content">
@@ -401,20 +421,6 @@ export default function App() {
             </div>
           </div>
         )}
-
-        {page === 'Online Arena' && (
-          <div className="content placeholder">
-            <div className="eyebrow">PLANNED MILESTONE</div>
-            <h1>Online Arena</h1>
-            <p className="muted">
-              Authoritative real-time multiplayer (server clocks, matchmaking, and move validation)
-              is scheduled for Milestone 7. Use &quot;Play vs Computer&quot; for local bot practice.
-            </p>
-            <button className="primary" onClick={() => navigate('Chess Academy')}>
-              Return to Chess Academy <ChevronRight size={16} />
-            </button>
-          </div>
-        )}
       </main>
 
       {selected && selected.id === 's0-c1' && (
@@ -434,7 +440,7 @@ export default function App() {
               selected.id,
               acc,
               selected.xpReward,
-              categoryToRatingKey(selected.skillCategory)
+              mapCategoryToRatingKey(selected.skillCategory)
             )
           }
         />
@@ -458,7 +464,7 @@ export default function App() {
               <b>Skill Objectives</b>
               {selected.objectives.map((obj, i) => (
                 <p key={i} style={{ marginTop: '4px' }}>
-                  - {obj}
+                  • {obj}
                 </p>
               ))}
             </div>

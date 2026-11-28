@@ -1,127 +1,137 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Chess } from 'chess.js';
-import { RotateCcw, Swords, Cpu } from 'lucide-react';
+import { Cpu, RotateCcw, Activity } from 'lucide-react';
 import ChessBoard from './ChessBoard';
+import { stockfish } from '../services/stockfish/stockfishService';
 
-type Difficulty = 'Beginner' | 'Intermediate';
+type Difficulty = 'club' | 'expert' | 'master';
 
-function pickAiMove(game: Chess, difficulty: Difficulty) {
-  const moves = game.moves({ verbose: true });
-  if (moves.length === 0) return null;
-
-  if (difficulty === 'Intermediate') {
-    const captures = moves.filter((m) => m.captured);
-    if (captures.length > 0) {
-      return captures[Math.floor(Math.random() * captures.length)];
-    }
-  }
-  return moves[Math.floor(Math.random() * moves.length)];
-}
+const DIFFICULTY_DEPTH: Record<Difficulty, { label: string; depth: number }> = {
+  club: { label: 'Club (~1200)', depth: 4 },
+  expert: { label: 'Expert (~1600)', depth: 8 },
+  master: { label: 'Master (2000+)', depth: 14 },
+};
 
 export default function Arena() {
-  const [fen, setFen] = useState('start');
-  const [difficulty, setDifficulty] = useState<Difficulty>('Beginner');
-  const [history, setHistory] = useState<string[]>([]);
+  const gameRef = useRef(new Chess());
+  const [fen, setFen] = useState(gameRef.current.fen());
+  const [difficulty, setDifficulty] = useState<Difficulty>('club');
+  const [thinking, setThinking] = useState(false);
+  const [evalText, setEvalText] = useState('0.00');
   const [status, setStatus] = useState('Your turn (White)');
-  const [aiThinking, setAiThinking] = useState(false);
+
+  useEffect(() => {
+    stockfish.init();
+    return () => stockfish.terminate();
+  }, []);
+
+  const updateGameStatus = (game: Chess) => {
+    if (game.isCheckmate()) {
+      setStatus(game.turn() === 'w' ? 'Checkmate — Stockfish wins!' : 'Checkmate — You win!');
+      return true;
+    }
+    if (game.isDraw() || game.isStalemate()) {
+      setStatus('Game Over — Draw');
+      return true;
+    }
+    setStatus(game.turn() === 'w' ? 'Your turn (White)' : 'Stockfish is thinking...');
+    return false;
+  };
+
+  const handlePlayerMove = async (move: { from: string; to: string }) => {
+    if (thinking) return;
+    const game = gameRef.current;
+
+    try {
+      const result = game.move({ from: move.from, to: move.to, promotion: 'q' });
+      if (!result) return;
+    } catch {
+      return;
+    }
+
+    setFen(game.fen());
+    if (updateGameStatus(game)) return;
+
+    setThinking(true);
+    const { bestMove, scoreCp, mate } = await stockfish.evaluatePosition(
+      game.fen(),
+      DIFFICULTY_DEPTH[difficulty].depth
+    );
+
+    if (mate !== null) {
+      setEvalText(`M${Math.abs(mate)}`);
+    } else if (scoreCp !== null) {
+      const pawns = (-scoreCp / 100).toFixed(2);
+      setEvalText(Number(pawns) > 0 ? `+${pawns}` : pawns);
+    }
+
+    if (bestMove && bestMove !== '(none)') {
+      const from = bestMove.slice(0, 2);
+      const to = bestMove.slice(2, 4);
+      const promotion = bestMove[4] || 'q';
+      game.move({ from, to, promotion });
+      setFen(game.fen());
+    }
+
+    setThinking(false);
+    updateGameStatus(game);
+  };
 
   const resetGame = () => {
-    setFen('start');
-    setHistory([]);
+    gameRef.current = new Chess();
+    setFen(gameRef.current.fen());
+    setThinking(false);
+    setEvalText('0.00');
     setStatus('Your turn (White)');
-    setAiThinking(false);
   };
 
-  const handlePlayerMove = (move: { san: string; fen: string }) => {
-    const nextGame = new Chess(move.fen);
-    setFen(move.fen);
-    setHistory((prev) => [...prev, move.san]);
-
-    if (nextGame.isCheckmate()) {
-      setStatus('Checkmate! You win.');
-      return;
-    }
-    if (nextGame.isDraw()) {
-      setStatus('Game drawn.');
-      return;
-    }
-
-    setAiThinking(true);
-    setStatus('AI is thinking...');
-
-    setTimeout(() => {
-      const aiMove = pickAiMove(nextGame, difficulty);
-      if (aiMove) {
-        nextGame.move(aiMove);
-        setFen(nextGame.fen());
-        setHistory((prev) => [...prev, aiMove.san]);
-
-        if (nextGame.isCheckmate()) {
-          setStatus('Checkmate! AI wins.');
-        } else if (nextGame.isDraw()) {
-          setStatus('Game drawn.');
-        } else {
-          setStatus('Your turn (White)');
-        }
-      }
-      setAiThinking(false);
-    }, 450);
-  };
+  const isGameOver = gameRef.current.isGameOver();
 
   return (
     <div className="content">
       <div className="page-head">
         <div className="eyebrow">
-          <Swords size={14} /> ONLINE ARENA
+          <Cpu size={14} /> STOCKFISH 19 WASM ENGINE
         </div>
         <h1>
-          Play vs <em>AI Bot.</em>
+          Play vs <em>Computer</em>
         </h1>
-        <p className="muted">Practice your openings, tactics, and checkmates in a full game.</p>
+        <p className="muted">Local Web Worker engine — zero server latency.</p>
       </div>
 
-      <div className="filter-row" style={{ alignItems: 'center' }}>
-        <div className="search-box" style={{ flex: 'none', padding: '8px 12px' }}>
-          <Cpu size={16} />
-          <span style={{ fontSize: '11px', color: '#dce5df' }}>{status}</span>
-        </div>
-
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px', alignItems: 'center' }}>
         <select
           value={difficulty}
           onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-          style={{ height: '36px' }}
+          disabled={thinking}
         >
-          <option value="Beginner">Bot: Beginner</option>
-          <option value="Intermediate">Bot: Intermediate</option>
+          {Object.entries(DIFFICULTY_DEPTH).map(([key, cfg]) => (
+            <option key={key} value={key}>
+              {cfg.label}
+            </option>
+          ))}
         </select>
 
-        <button className="primary" onClick={resetGame}>
-          <RotateCcw size={14} /> New Game
+        <div className="streak" style={{ padding: '6px 12px' }}>
+          <Activity size={15} />
+          <b>Eval: {evalText}</b>
+        </div>
+
+        <button className="icon-btn" style={{ width: 'auto', padding: '0 12px', gap: '6px', display: 'inline-flex' }} onClick={resetGame}>
+          <RotateCcw size={15} /> New Game
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 240px', gap: '20px', alignItems: 'start' }}>
-        <div className="stage-block">
-          <ChessBoard fen={fen} onMove={handlePlayerMove} interactive={!aiThinking} />
-        </div>
+      <div className="feedback-bar" style={{ marginBottom: '14px' }}>
+        {status}
+      </div>
 
-        <div className="stage-block">
-          <b style={{ fontSize: '12px', color: '#d5b66d', display: 'block', marginBottom: '10px' }}>
-            Move History
-          </b>
-          {history.length === 0 ? (
-            <p className="muted">Make your first move as White.</p>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '11px' }}>
-              {history.map((san, idx) => (
-                <div key={idx} style={{ color: idx % 2 === 0 ? '#e9eeeb' : '#85938c' }}>
-                  {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                  {san}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      <div style={{ maxWidth: '520px' }}>
+        <ChessBoard
+          fen={fen}
+          onMove={handlePlayerMove}
+          interactive={!thinking && !isGameOver}
+        />
       </div>
     </div>
   );

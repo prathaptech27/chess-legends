@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { PlayerProfile, SkillRatings } from '../types/chess';
+import { calculateNextReviewDate } from '../services/adaptive/trainingEngine';
 
 const STORAGE_KEY = 'chess-legends-profile-v2';
 
@@ -42,6 +43,7 @@ export function usePlayerStore() {
   const recordChapterResult = useCallback(
     (chapterId: string, accuracy: number, xpReward: number, ratingKey: keyof SkillRatings) => {
       const existing = profile.mastery[chapterId];
+      const attempts = (existing?.attempts ?? 0) + 1;
       const mastered = accuracy >= 85;
       const ratingDelta = mastered ? 25 : accuracy >= 60 ? 5 : -10;
 
@@ -58,8 +60,9 @@ export function usePlayerStore() {
             chapterId,
             accuracy: Math.max(existing?.accuracy ?? 0, accuracy),
             mastered: existing?.mastered || mastered,
-            attempts: (existing?.attempts ?? 0) + 1,
+            attempts,
             lastPracticedAt: new Date().toISOString(),
+            nextReviewAt: calculateNextReviewDate(accuracy, attempts),
           },
         },
       };

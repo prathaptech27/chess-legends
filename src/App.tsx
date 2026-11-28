@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ChapterEngine from './features/academy/ChapterEngine';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
+import OnlineArena from './features/arena/OnlineArena';
 import { S1_C1_CONTENT } from './data/lessons/s1-c1';
 import {
   BookOpen,
@@ -378,19 +379,7 @@ export default function App() {
           </div>
         )}
 
-        {page === 'Online Arena' && (
-  <div className="content placeholder">
-    <div className="eyebrow">PLANNED MILESTONE</div>
-    <h1>Online Arena</h1>
-    <p className="muted">
-      Authoritative real-time multiplayer (server clocks, matchmaking, and move validation) is
-      scheduled for Milestone 7. Use &quot;Play vs Computer&quot; for local bot practice.
-    </p>
-    <button className="primary" onClick={() => navigate('Chess Academy')}>
-      Return to Chess Academy <ChevronRight size={16} />
-    </button>
-  </div>
-)}
+       {page === 'Online Arena' && <OnlineArena />}
       </main>
 
       {selected && selected.id === 's1-c1' && (

@@ -45,6 +45,7 @@ import { S2_C1_CONTENT } from './data/lessons/s2-c1';
 import { S2_C2_CONTENT } from './data/lessons/s2-c2';
 import { S3_C1_CONTENT } from './data/lessons/s3-c1';
 import { S4_C1_CONTENT } from './data/lessons/s4-c1';
+import { S4_C2_CONTENT } from './data/lessons/s4-c2';
 import { S5_C1_CONTENT } from './data/lessons/s5-c1';
 import { S6_C1_CONTENT } from './data/lessons/s6-c1';
 import { S7_C1_CONTENT } from './data/lessons/s7-c1';
@@ -69,6 +70,7 @@ const CHAPTER_CONTENT_MAP: Record<string, ChapterContent> = {
   's2-c2': S2_C2_CONTENT,
   's3-c1': S3_C1_CONTENT,
   's4-c1': S4_C1_CONTENT,
+  's4-c2': S4_C2_CONTENT,
   's5-c1': S5_C1_CONTENT,
   's6-c1': S6_C1_CONTENT,
   's7-c1': S7_C1_CONTENT,

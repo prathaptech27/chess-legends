@@ -23,6 +23,7 @@ import {
   Award,
   Home,
   GraduationCap,
+  RefreshCw,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
@@ -32,6 +33,7 @@ import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
+import MistakeDnaVault from './features/training-plan/MistakeDnaVault';
 import OnlineArena from './features/arena/OnlineArena';
 import TournamentHall from './features/tournaments/TournamentHall';
 import DiagnosticAssessment from './features/assessment/DiagnosticAssessment';
@@ -51,6 +53,7 @@ type Page =
   | 'Chess Academy'
   | 'Play vs Computer'
   | 'Puzzle World'
+  | 'Mistake DNA'
   | 'Online Arena'
   | 'Tournaments'
   | 'AI Grandmaster'
@@ -93,6 +96,7 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Dashboard', icon: Home },
   { name: 'Chess Academy', icon: GraduationCap },
   { name: 'Puzzle World', icon: Puzzle },
+  { name: 'Mistake DNA', icon: RefreshCw },
   { name: 'Play vs Computer', icon: Cpu },
   { name: 'Online Arena', icon: Swords },
   { name: 'Tournaments', icon: Award },
@@ -222,18 +226,17 @@ export default function App() {
             <div className="coach-banner">
               <div className="coach-avatar">♚</div>
               <div className="coach-bubble">
-                Ready to train? Master candidate moves, prophylaxis, and endgames—then test them against Stockfish or live opponents.
+                Ready to train? Master candidate moves, drill your Mistake DNA, and test your skills against Stockfish or live opponents.
               </div>
             </div>
 
-            {/* Quick Action Tiles (Chess.com Home style) */}
             <div className="quick-grid">
-              <button className="quick-tile" onClick={() => navigate('Puzzle World')}>
+              <button className="quick-tile" onClick={() => navigate('Mistake DNA')}>
                 <div className="tile-icon" style={{ background: 'rgba(129, 182, 76, 0.16)', color: '#81b64c' }}>
-                  <Puzzle size={22} />
+                  <RefreshCw size={22} />
                 </div>
-                <b>Daily Tactics</b>
-                <small>Calculation streaks</small>
+                <b>Mistake DNA</b>
+                <small>Drill your blunders</small>
               </button>
 
               <button className="quick-tile" onClick={() => navigate('Play vs Computer')}>
@@ -422,6 +425,7 @@ export default function App() {
 
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
+        {page === 'Mistake DNA' && <MistakeDnaVault />}
         {page === 'Legends Library' && <LegendsLibrary />}
         {page === 'Online Arena' && <OnlineArena />}
         {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}
@@ -467,7 +471,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Tab Bar */}
       <nav className="mobile-bottom-nav">
         <button
           className={`mobile-tab ${page === 'Dashboard' ? 'active' : ''}`}
@@ -477,11 +480,11 @@ export default function App() {
           <span>Home</span>
         </button>
         <button
-          className={`mobile-tab ${page === 'Puzzle World' ? 'active' : ''}`}
-          onClick={() => navigate('Puzzle World')}
+          className={`mobile-tab ${page === 'Mistake DNA' ? 'active' : ''}`}
+          onClick={() => navigate('Mistake DNA')}
         >
-          <Puzzle size={20} />
-          <span>Puzzles</span>
+          <RefreshCw size={20} />
+          <span>DNA</span>
         </button>
         <button
           className={`mobile-tab ${page === 'Chess Academy' ? 'active' : ''}`}

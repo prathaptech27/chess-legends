@@ -1,226 +1,390 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { RotateCcw, Cpu, Activity, Eye, EyeOff } from 'lucide-react';
-import ChessBoard from './ChessBoard';
-import { StockfishService, type AnalysisUpdate } from '../services/stockfish/stockfishService';
+import { Cpu, RotateCcw, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
+import { detectAndLogBlunder } from '../services/backend/blunderDetector';
+import type { BlunderEntry } from '../types/backend';
 
-type BotLevel = 'Club (1200)' | 'Tournament (1600)' | 'Master (2000)' | 'Full Strength';
-
-const BOT_CONFIG: Record<BotLevel, { skillLevel: number; movetime: number }> = {
-  'Club (1200)': { skillLevel: 3, movetime: 300 },
-  'Tournament (1600)': { skillLevel: 8, movetime: 450 },
-  'Master (2000)': { skillLevel: 14, movetime: 650 },
-  'Full Strength': { skillLevel: 20, movetime: 900 },
+const PIECE_UNICODE: Record<string, string> = {
+  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
 };
 
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+
+const LEVELS = [
+  { label: 'Club (1200)', depth: 6 },
+  { label: 'Candidate (1600)', depth: 10 },
+  { label: 'Master (2000)', depth: 14 },
+  { label: 'GM (2400)', depth: 18 },
+];
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+interface PendingUserMove {
+  fenBeforeMove: string;
+  playedUci: string;
+  bestUci: string;
+  evalBeforeCp: number;
+}
+
 export default function Arena() {
-  const engineRef = useRef<StockfishService | null>(null);
-  const [fen, setFen] = useState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-  const [level, setLevel] = useState<BotLevel>('Club (1200)');
-  const [history, setHistory] = useState<string[]>([]);
-  const [status, setStatus] = useState('Your turn (White)');
-  const [aiThinking, setAiThinking] = useState(false);
-  const [showAnalysis, setShowAnalysis] = useState(true);
-  const [analysis, setAnalysis] = useState<AnalysisUpdate | null>(null);
+  const [fen, setFen] = useState<string>(START_FEN);
+  const [selectedSq, setSelectedSq] = useState<string | null>(null);
+  const [depth, setDepth] = useState<number>(10);
+  const [engineThinking, setEngineThinking] = useState<boolean>(false);
+  const [evalCp, setEvalCp] = useState<number>(20);
+  const [statusMsg, setStatusMsg] = useState<string>('Your move (White). Stockfish is monitoring for Mistake DNA.');
+  const [recentBlunder, setRecentBlunder] = useState<BlunderEntry | null>(null);
+  const [blundersLoggedCount, setBlundersLoggedCount] = useState<number>(0);
+
+  const workerRef = useRef<Worker | null>(null);
+  const modeRef = useRef<'reply' | 'eval_user_turn' | null>(null);
+  const latestScoreWhiteCpRef = useRef<number>(20);
+  const lastUserTurnEvalCpRef = useRef<number>(20);
+  const lastUserTurnBestUciRef = useRef<string>('e2e4');
+  const pendingMoveRef = useRef<PendingUserMove | null>(null);
+  const currentFenRef = useRef<string>(START_FEN);
+
+  const game = useMemo(() => {
+    try {
+      return new Chess(fen);
+    } catch {
+      return new Chess();
+    }
+  }, [fen]);
 
   useEffect(() => {
-    const engine = new StockfishService();
-    engineRef.current = engine;
+    currentFenRef.current = fen;
+  }, [fen]);
+
+  useEffect(() => {
+    let worker: Worker | null = null;
+    try {
+      worker = new Worker('/engine/stockfish.js');
+      workerRef.current = worker;
+      worker.postMessage('uci');
+      worker.postMessage('isready');
+
+      worker.onmessage = (event: MessageEvent<string>) => {
+        const line = typeof event.data === 'string' ? event.data : '';
+
+        // Parse centipawn score (Stockfish reports from side-to-move's perspective)
+        if (line.includes('score cp ')) {
+          const match = line.match(/score cp (-?\d+)/);
+          if (match) {
+            const rawCp = parseInt(match[1], 10);
+            const isBlackToMove = modeRef.current === 'reply';
+            const whiteCp = isBlackToMove ? -rawCp : rawCp;
+            latestScoreWhiteCpRef.current = whiteCp;
+            setEvalCp(whiteCp);
+          }
+        } else if (line.includes('score mate ')) {
+          const match = line.match(/score mate (-?\d+)/);
+          if (match) {
+            const mateVal = parseInt(match[1], 10);
+            const rawCp = mateVal > 0 ? 10000 : -10000;
+            const isBlackToMove = modeRef.current === 'reply';
+            const whiteCp = isBlackToMove ? -rawCp : rawCp;
+            latestScoreWhiteCpRef.current = whiteCp;
+            setEvalCp(whiteCp);
+          }
+        }
+
+        if (line.startsWith('bestmove ')) {
+          const bestUci = line.split(' ')[1];
+
+          if (modeRef.current === 'reply') {
+            // 1. Check if the user's previous move was a blunder/mistake
+            if (pendingMoveRef.current) {
+              const logged = detectAndLogBlunder({
+                fenBeforeMove: pendingMoveRef.current.fenBeforeMove,
+                playedUci: pendingMoveRef.current.playedUci,
+                bestUci: pendingMoveRef.current.bestUci,
+                evalBeforeCp: pendingMoveRef.current.evalBeforeCp,
+                evalAfterCp: latestScoreWhiteCpRef.current,
+                playerColor: 'w',
+                source: 'arena',
+              });
+
+              if (logged) {
+                setRecentBlunder(logged);
+                setBlundersLoggedCount((c) => c + 1);
+              }
+              pendingMoveRef.current = null;
+            }
+
+            // 2. Apply Stockfish's reply move
+            if (bestUci && bestUci !== '(none)') {
+              const nextGame = new Chess(currentFenRef.current);
+              const from = bestUci.slice(0, 2);
+              const to = bestUci.slice(2, 4);
+              const promotion = bestUci[4] || 'q';
+              const move = nextGame.move({ from, to, promotion });
+
+              if (move) {
+                const updatedFen = nextGame.fen();
+                currentFenRef.current = updatedFen;
+                setFen(updatedFen);
+
+                if (nextGame.isCheckmate()) {
+                  setStatusMsg('Checkmate! Stockfish wins.');
+                  setEngineThinking(false);
+                  modeRef.current = null;
+                  return;
+                }
+                if (nextGame.isDraw()) {
+                  setStatusMsg('Game drawn.');
+                  setEngineThinking(false);
+                  modeRef.current = null;
+                  return;
+                }
+
+                setStatusMsg(`Stockfish played ${move.san}. Your move.`);
+                setEngineThinking(false);
+
+                // 3. Quietly evaluate White's new position to prepare bestUci for next move
+                modeRef.current = 'eval_user_turn';
+                worker?.postMessage(`position fen ${updatedFen}`);
+                worker?.postMessage('go depth 8');
+                return;
+              }
+            }
+
+            setEngineThinking(false);
+            modeRef.current = null;
+          } else if (modeRef.current === 'eval_user_turn') {
+            if (bestUci && bestUci !== '(none)') {
+              lastUserTurnBestUciRef.current = bestUci;
+              lastUserTurnEvalCpRef.current = latestScoreWhiteCpRef.current;
+            }
+            modeRef.current = null;
+          }
+        }
+      };
+    } catch {
+      setStatusMsg('Stockfish Web Worker unavailable—using fallback mode.');
+    }
+
     return () => {
-      engine.terminate();
-      engineRef.current = null;
+      worker?.terminate();
+      workerRef.current = null;
     };
   }, []);
 
-  // Run live Multi-PV analysis whenever it's White's turn and analysis is enabled
-  useEffect(() => {
-    if (!showAnalysis || aiThinking || !engineRef.current) return;
-    const game = new Chess(fen);
-    if (game.isGameOver()) return;
-
-    engineRef.current.analyzePosition(fen, { depth: 12, multiPv: 3 }, (update) => {
-      setAnalysis(update);
-    });
-  }, [fen, showAnalysis, aiThinking]);
-
   const resetGame = () => {
-    engineRef.current?.stop();
-    setFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    setHistory([]);
-    setStatus('Your turn (White)');
-    setAiThinking(false);
-    setAnalysis(null);
+    workerRef.current?.postMessage('stop');
+    modeRef.current = null;
+    pendingMoveRef.current = null;
+    latestScoreWhiteCpRef.current = 20;
+    lastUserTurnEvalCpRef.current = 20;
+    lastUserTurnBestUciRef.current = 'e2e4';
+    currentFenRef.current = START_FEN;
+    setFen(START_FEN);
+    setSelectedSq(null);
+    setEngineThinking(false);
+    setEvalCp(20);
+    setRecentBlunder(null);
+    setStatusMsg('New game started. Your move (White).');
   };
 
-  const handlePlayerMove = async (move: { san: string; fen: string }) => {
-    const nextGame = new Chess(move.fen);
-    setFen(move.fen);
-    setHistory((prev) => [...prev, move.san]);
+  const handleSquareClick = (sq: string) => {
+    if (engineThinking || game.isGameOver() || game.turn() !== 'w') return;
+
+    if (!selectedSq) {
+      const piece = game.get(sq as never);
+      if (piece && piece.color === 'w') {
+        setSelectedSq(sq);
+      }
+      return;
+    }
+
+    if (selectedSq === sq) {
+      setSelectedSq(null);
+      return;
+    }
+
+    const fenBeforeMove = fen;
+    const nextGame = new Chess(fen);
+    const move = nextGame.move({ from: selectedSq, to: sq, promotion: 'q' });
+
+    if (!move) {
+      const piece = game.get(sq as never);
+      if (piece && piece.color === 'w') {
+        setSelectedSq(sq);
+      } else {
+        setSelectedSq(null);
+      }
+      return;
+    }
+
+    const playedUci = `${selectedSq}${sq}${move.promotion ?? ''}`;
+    const updatedFen = nextGame.fen();
+    setSelectedSq(null);
+    setFen(updatedFen);
+    currentFenRef.current = updatedFen;
 
     if (nextGame.isCheckmate()) {
-      setStatus('Checkmate! You defeated Stockfish.');
+      setStatusMsg(`Checkmate! You beat Stockfish with ${move.san}.`);
       return;
     }
     if (nextGame.isDraw()) {
-      setStatus('Game drawn.');
+      setStatusMsg('Draw!');
       return;
     }
 
-    setAiThinking(true);
-    setStatus(`Stockfish (${level}) is calculating...`);
+    // Queue Mistake DNA check & request Stockfish reply
+    pendingMoveRef.current = {
+      fenBeforeMove,
+      playedUci,
+      bestUci: lastUserTurnBestUciRef.current,
+      evalBeforeCp: lastUserTurnEvalCpRef.current,
+    };
 
-    const bestUci = await engineRef.current?.getBestMove(move.fen, BOT_CONFIG[level]);
-
-    if (bestUci) {
-      const from = bestUci.slice(0, 2);
-      const to = bestUci.slice(2, 4);
-      const promotion = bestUci[4] || 'q';
-      const result = nextGame.move({ from, to, promotion });
-
-      if (result) {
-        setFen(nextGame.fen());
-        setHistory((prev) => [...prev, result.san]);
-
-        if (nextGame.isCheckmate()) {
-          setStatus('Checkmate! Stockfish wins.');
-        } else if (nextGame.isDraw()) {
-          setStatus('Game drawn.');
-        } else {
-          setStatus('Your turn (White)');
-        }
-      }
+    if (workerRef.current) {
+      setEngineThinking(true);
+      setStatusMsg(`Played ${move.san}. Stockfish is thinking...`);
+      modeRef.current = 'reply';
+      workerRef.current.postMessage('stop');
+      workerRef.current.postMessage(`position fen ${updatedFen}`);
+      workerRef.current.postMessage(`go depth ${depth}`);
     }
-    setAiThinking(false);
   };
+
+  const formattedEval =
+    Math.abs(evalCp) >= 9000
+      ? evalCp > 0
+        ? '+M'
+        : '-M'
+      : `${evalCp >= 0 ? '+' : ''}${(evalCp / 100).toFixed(2)}`;
 
   return (
     <div className="content">
-      <div className="page-head">
-        <div className="eyebrow">
-          <Cpu size={14} /> STOCKFISH ENGINE LABORATORY
+      <div className="coach-banner">
+        <div className="coach-avatar">🤖</div>
+        <div className="coach-bubble">
+          Spar against <b>Stockfish WASM</b>. Any inaccuracy, mistake, or blunder you make is automatically saved to your <b>Mistake DNA Vault</b>.
         </div>
-        <h1>
-          Play vs <em>Stockfish.</em>
-        </h1>
-        <p className="muted">
-          Difficulty-scaled WebAssembly engine running locally in a Web Worker with live Multi-PV
-          candidate evaluation.
-        </p>
       </div>
 
-      <div className="filter-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="search-box" style={{ flex: 'none', padding: '8px 12px' }}>
-          <Cpu size={16} />
-          <span style={{ fontSize: '11px', color: '#dce5df' }}>{status}</span>
-        </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gap: '20px',
+          alignItems: 'start',
+        }}
+      >
+        {/* Interactive Chessboard */}
+        <div className="stage-block" style={{ padding: '14px' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(8, 1fr)',
+              aspectRatio: '1 / 1',
+              borderRadius: '8px',
+              overflow: 'hidden',
+              border: '2px solid #3d3a36',
+            }}
+          >
+            {RANKS.map((rank, rIdx) =>
+              FILES.map((file, fIdx) => {
+                const sq = `${file}${rank}`;
+                const isLight = (rIdx + fIdx) % 2 === 0;
+                const piece = game.get(sq as never);
+                const isSelected = selectedSq === sq;
 
-        <select
-          value={level}
-          onChange={(e) => setLevel(e.target.value as BotLevel)}
-          style={{ height: '36px' }}
-        >
-          {Object.keys(BOT_CONFIG).map((lvl) => (
-            <option key={lvl} value={lvl}>
-              {lvl}
-            </option>
-          ))}
-        </select>
-
-        <button
-          className="icon-btn"
-          style={{ width: 'auto', padding: '0 12px', gap: '6px', display: 'inline-flex', fontSize: '11px' }}
-          onClick={() => setShowAnalysis((v) => !v)}
-        >
-          {showAnalysis ? <EyeOff size={14} /> : <Eye size={14} />}
-          {showAnalysis ? 'Hide Analysis' : 'Show Analysis'}
-        </button>
-
-        <button className="primary" onClick={resetGame}>
-          <RotateCcw size={14} /> New Game
-        </button>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) 280px', gap: '20px', alignItems: 'start' }}>
-        <div className="stage-block">
-          {/* Live Evaluation Bar */}
-          {showAnalysis && (
-            <div style={{ marginBottom: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', marginBottom: '4px', color: '#9aa79f' }}>
-                <span>Evaluation (White perspective)</span>
-                <b style={{ color: '#e6c879' }}>
-                  {analysis ? `${analysis.bestEvalLabel} (d${analysis.depth})` : 'Analyzing...'}
-                </b>
-              </div>
-              <div style={{ height: '8px', borderRadius: '6px', background: '#1c2420', overflow: 'hidden', border: '1px solid #2b3931' }}>
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${analysis?.evalPercent ?? 50}%`,
-                    background: '#dce5df',
-                    transition: 'width 0.3s ease',
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
-          <ChessBoard fen={fen} onMove={handlePlayerMove} interactive={!aiThinking} />
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* Multi-PV Candidate Moves */}
-          {showAnalysis && (
-            <div className="stage-block">
-              <b style={{ fontSize: '12px', color: '#d5b66d', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
-                <Activity size={14} /> Top Candidate Lines (Multi-PV)
-              </b>
-              {!analysis ? (
-                <p className="muted">Waiting for Stockfish evaluation...</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {analysis.lines.map((line) => (
-                    <div
-                      key={line.multipv}
-                      style={{
-                        background: '#151f1a',
-                        border: '1px solid #26342d',
-                        borderRadius: '8px',
-                        padding: '8px 10px',
-                        fontSize: '11px',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                        <span style={{ color: '#85938c' }}>Line #{line.multipv}</span>
-                        <b style={{ color: '#e6c879' }}>{line.scoreLabel}</b>
-                      </div>
-                      <div style={{ fontFamily: 'monospace', color: '#dce5df', fontSize: '10px' }}>
-                        {line.pv.join(' ')}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Move History */}
-          <div className="stage-block">
-            <b style={{ fontSize: '12px', color: '#d5b66d', display: 'block', marginBottom: '10px' }}>
-              Move History
-            </b>
-            {history.length === 0 ? (
-              <p className="muted">Make your first move as White.</p>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '11px' }}>
-                {history.map((san, idx) => (
-                  <div key={idx} style={{ color: idx % 2 === 0 ? '#e9eeeb' : '#85938c' }}>
-                    {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-                    {san}
-                  </div>
-                ))}
-              </div>
+                return (
+                  <button
+                    key={sq}
+                    onClick={() => handleSquareClick(sq)}
+                    style={{
+                      background: isSelected
+                        ? '#baca44'
+                        : isLight
+                          ? '#ebecd0'
+                          : '#739552',
+                      border: 'none',
+                      padding: 0,
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: 'clamp(20px, 3.6vw, 34px)',
+                      color: piece?.color === 'w' ? '#ffffff' : '#1b1a18',
+                      textShadow:
+                        piece?.color === 'w'
+                          ? '0 1px 2px rgba(0,0,0,0.75)'
+                          : 'none',
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    {piece ? PIECE_UNICODE[`${piece.color}${piece.type}`] : ''}
+                  </button>
+                );
+              })
             )}
           </div>
+        </div>
+
+        {/* Engine & Mistake DNA Control Panel */}
+        <div className="stage-block">
+          <div className="eyebrow">
+            <Cpu size={14} /> STOCKFISH SPARRING LAB
+          </div>
+          <h2 style={{ margin: '0 0 10px' }}>Eval: {formattedEval}</h2>
+
+          <div style={{ marginBottom: '14px' }}>
+            <label style={{ display: 'block', fontSize: '12px', color: '#8b8987', marginBottom: '6px' }}>
+              Engine Strength
+            </label>
+            <select
+              value={depth}
+              onChange={(e) => setDepth(Number(e.target.value))}
+              style={{ width: '100%' }}
+            >
+              {LEVELS.map((lvl) => (
+                <option key={lvl.depth} value={lvl.depth}>
+                  {lvl.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="feedback-bar" style={{ marginTop: 0, marginBottom: '14px' }}>
+            {statusMsg}
+          </div>
+
+          {recentBlunder ? (
+            <div
+              className="challenge-box"
+              style={{ borderColor: '#fa8c16', background: 'rgba(250, 140, 22, 0.1)' }}
+            >
+              <b style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#fa8c16' }}>
+                <AlertTriangle size={15} /> Logged to Mistake DNA Vault
+              </b>
+              <p>
+                {recentBlunder.severity.toUpperCase()} (-{recentBlunder.cpLoss} cp): you played{' '}
+                <b>{recentBlunder.playedUci}</b> (best was <b>{recentBlunder.bestUci}</b>).
+              </p>
+            </div>
+          ) : (
+            <div className="challenge-box">
+              <b style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#81b64c' }}>
+                <CheckCircle2 size={15} /> Mistake DNA Monitor Active
+              </b>
+              <p>Blunders captured this session: <b>{blundersLoggedCount}</b></p>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+            <button className="primary full" onClick={resetGame}>
+              <RotateCcw size={15} /> New Game
+            </button>
+          </div>
+
+          <p className="muted" style={{ marginTop: '12px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+            <Sparkles size={13} color="#81b64c" /> Open the Mistake DNA tab anytime to drill captured positions.
+          </p>
         </div>
       </div>
     </div>

@@ -270,3 +270,29 @@ describe('Stage 1 Chapter 3 (Deflection, Attraction & Interference) — FEN & Mo
     }
   });
 });
+
+import { S2_C2_CONTENT } from '../data/lessons/s2-c2';
+
+describe('Stage 2 Chapter 2 (Quiet Moves & Defensive Calculation) — FEN & Move Validation', () => {
+  it('validates all visual demo FENs', () => {
+    for (const step of S2_C2_CONTENT.demo.steps) {
+      expect(() => new Chess(step.fen)).not.toThrow();
+    }
+  });
+
+  it('validates guided analysis FEN, expected move, and all candidate moves', () => {
+    const { fen, expectedMove, candidates } = S2_C2_CONTENT.guided;
+    expect(() => new Chess(fen)).not.toThrow();
+    assertValidUciMove(fen, expectedMove);
+    for (const candidate of candidates) {
+      assertValidUciMove(fen, candidate.uci);
+    }
+  });
+
+  it('validates all independent challenge and exam FENs and solutions', () => {
+    for (const task of [...S2_C2_CONTENT.challenges, ...S2_C2_CONTENT.exam]) {
+      expect(() => new Chess(task.fen)).not.toThrow();
+      assertValidUciMove(task.fen, task.expectedMove);
+    }
+  });
+});

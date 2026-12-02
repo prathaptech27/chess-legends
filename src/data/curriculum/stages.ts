@@ -119,7 +119,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         ],
         estimatedMinutes: 40,
         xpReward: 350,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

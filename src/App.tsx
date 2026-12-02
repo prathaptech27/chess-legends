@@ -10,7 +10,6 @@ import {
   Search,
   Bell,
   Flame,
-  Star,
   ChevronRight,
   Lock,
   CheckCircle2,
@@ -22,6 +21,8 @@ import {
   Clock3,
   Sparkles,
   Award,
+  Home,
+  GraduationCap,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
@@ -89,8 +90,8 @@ function mapCategoryToRatingKey(category: ChapterMeta['skillCategory']): keyof S
 }
 
 const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] = [
-  { name: 'Dashboard', icon: Star },
-  { name: 'Chess Academy', icon: BookOpen },
+  { name: 'Dashboard', icon: Home },
+  { name: 'Chess Academy', icon: GraduationCap },
   { name: 'Puzzle World', icon: Puzzle },
   { name: 'Play vs Computer', icon: Cpu },
   { name: 'Online Arena', icon: Swords },
@@ -156,7 +157,7 @@ export default function App() {
         <div className="profile" onClick={() => navigate('Skill Profile')}>
           <div className="avatar">P</div>
           <div>
-            <b>Training Rating: {overallRating}</b>
+            <b>Rating: {overallRating}</b>
             <small>{masteredCount} Chapters Mastered</small>
           </div>
           <ChevronRight size={15} />
@@ -180,11 +181,11 @@ export default function App() {
 
         <div className="sidebar-bottom">
           <div className="upgrade-card">
-            <Sparkles size={18} />
-            <b>Academy Live</b>
-            <p>12-stage curriculum, Stockfish engine & Swiss tournaments.</p>
+            <Sparkles size={18} color="#81b64c" />
+            <b>Mastery Track</b>
+            <p>12-stage curriculum, Stockfish analysis & Swiss tournaments.</p>
             <button onClick={() => navigate('Chess Academy')}>
-              Open Academy <ChevronRight size={14} />
+              Continue Path <ChevronRight size={14} />
             </button>
           </div>
           <small className="version">CHESS LEGENDS · V2</small>
@@ -199,107 +200,138 @@ export default function App() {
             <Menu size={19} />
           </button>
           <div className="breadcrumb">
-            Laboratory <ChevronRight size={14} /> <b>{page}</b>
+            Chess Legends <ChevronRight size={14} /> <b>{page}</b>
           </div>
           <div className="top-actions">
             <div className="streak">
-              <Flame size={17} />
+              <Flame size={16} />
               <b>{profile.streak}</b>
-              <span>day streak</span>
+              <span>streak</span>
             </div>
-            <button className="icon-btn" aria-label="Notifications">
-              <Bell size={18} />
+            <button className="icon-btn" aria-label="Notifications" onClick={() => navigate('AI Grandmaster')}>
+              <Bell size={17} />
             </button>
-            <div className="avatar small">P</div>
+            <div className="avatar small" onClick={() => navigate('Skill Profile')} style={{ cursor: 'pointer' }}>
+              P
+            </div>
           </div>
         </header>
 
         {page === 'Dashboard' && (
           <div className="content">
-            <div className="welcome-row">
-              <div>
-                <div className="eyebrow">
-                  <Sparkles size={14} /> ADVANCED CHESS ACADEMY
-                </div>
-                <h1>
-                  Think deeper.
-                  <br />
-                  Calculate <em>precisely.</em>
-                </h1>
-                <p className="muted">
-                  Structured training for players progressing from club level toward mastery.
-                </p>
+            <div className="coach-banner">
+              <div className="coach-avatar">♚</div>
+              <div className="coach-bubble">
+                Ready to train? Master candidate moves, prophylaxis, and endgames—then test them against Stockfish or live opponents.
               </div>
-              <div className="hero-piece">♞</div>
             </div>
 
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-icon blue"><Target size={17} /></div>
-                <small>TRAINING RATING</small>
-                <strong>{overallRating}</strong>
-                <p>7-dimension composite</p>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon green"><Trophy size={17} /></div>
-                <small>MASTERED</small>
-                <strong>
-                  {masteredCount}/{ALL_CHAPTERS.length}
-                </strong>
-                <p>85%+ accuracy required</p>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon gold"><Zap size={17} /></div>
-                <small>TOTAL XP</small>
-                <strong>{profile.xp.toLocaleString()}</strong>
-                <p>Supplementary progress</p>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon orange"><Flame size={17} /></div>
-                <small>STREAK</small>
-                <strong>{profile.streak} day</strong>
-                <p>Daily calculation habit</p>
-              </div>
+            {/* Quick Action Tiles (Chess.com Home style) */}
+            <div className="quick-grid">
+              <button className="quick-tile" onClick={() => navigate('Puzzle World')}>
+                <div className="tile-icon" style={{ background: 'rgba(129, 182, 76, 0.16)', color: '#81b64c' }}>
+                  <Puzzle size={22} />
+                </div>
+                <b>Daily Tactics</b>
+                <small>Calculation streaks</small>
+              </button>
+
+              <button className="quick-tile" onClick={() => navigate('Play vs Computer')}>
+                <div className="tile-icon" style={{ background: 'rgba(245, 176, 65, 0.16)', color: '#f5b041' }}>
+                  <Cpu size={22} />
+                </div>
+                <b>Play Stockfish</b>
+                <small>Engine sparring</small>
+              </button>
+
+              <button className="quick-tile" onClick={() => navigate('Tournaments')}>
+                <div className="tile-icon" style={{ background: 'rgba(59, 130, 246, 0.16)', color: '#60a5fa' }}>
+                  <Award size={22} />
+                </div>
+                <b>Swiss Hall</b>
+                <small>Timed rounds</small>
+              </button>
+
+              <button className="quick-tile" onClick={() => navigate('AI Grandmaster')}>
+                <div className="tile-icon" style={{ background: 'rgba(250, 140, 22, 0.16)', color: '#fa8c16' }}>
+                  <Brain size={22} />
+                </div>
+                <b>AI Coach</b>
+                <small>Weakness plan</small>
+              </button>
             </div>
 
             <div className="section-heading">
               <div>
                 <h2>Recommended Training</h2>
-                <p>Next available chapter in your mastery path.</p>
+                <p>Your next verified chapter on the path to mastery.</p>
               </div>
               <button className="text-button" onClick={() => navigate('Chess Academy')}>
-                Full curriculum <ChevronRight size={16} />
+                View All <ChevronRight size={16} />
               </button>
             </div>
 
-            <div className="continue-card">
+            <div className="continue-card" style={{ marginBottom: '24px' }}>
               <div className="continue-icon">♟</div>
               <div className="continue-info">
                 <small>TARGET RATING {nextReadyChapter.targetRating}</small>
                 <h3>{nextReadyChapter.title}</h3>
                 <p>{nextReadyChapter.objectives[0]}</p>
                 <button className="primary" onClick={() => setSelected(nextReadyChapter)}>
-                  <Play size={16} fill="currentColor" /> Launch Chapter
+                  <Play size={16} fill="currentColor" /> Next Lesson
                 </button>
               </div>
               <div className="continue-art">♔</div>
+            </div>
+
+            <div className="section-heading">
+              <div>
+                <h2>Your Ratings</h2>
+                <p>7-dimension performance overview.</p>
+              </div>
+              <button className="text-button" onClick={() => navigate('Skill Profile')}>
+                Full Profile <ChevronRight size={16} />
+              </button>
+            </div>
+
+            <div className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-icon green"><Target size={17} /></div>
+                <small>OVERALL</small>
+                <strong>{overallRating}</strong>
+                <p>7-dimension composite</p>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon blue"><BookOpen size={17} /></div>
+                <small>MASTERED</small>
+                <strong>
+                  {masteredCount}/{ALL_CHAPTERS.length}
+                </strong>
+                <p>85%+ exam accuracy</p>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon gold"><Zap size={17} /></div>
+                <small>TOTAL XP</small>
+                <strong>{profile.xp.toLocaleString()}</strong>
+                <p>Training points</p>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon orange"><Flame size={17} /></div>
+                <small>STREAK</small>
+                <strong>{profile.streak} day</strong>
+                <p>Daily habit</p>
+              </div>
             </div>
           </div>
         )}
 
         {page === 'Chess Academy' && (
           <div className="content">
-            <div className="page-head">
-              <div className="eyebrow">
-                <BookOpen size={14} /> 12-STAGE MASTER CURRICULUM
+            <div className="coach-banner">
+              <div className="coach-avatar">🎓</div>
+              <div className="coach-bubble">
+                Complete each 6-phase chapter with 85%+ exam accuracy to raise your skill ratings and unlock higher stages.
               </div>
-              <h1>
-                Master the <em>64 squares.</em>
-              </h1>
-              <p className="muted">
-                Stages 0–11 assume full knowledge of chess rules. Mastery requires verified accuracy,
-                not button clicks.
-              </p>
             </div>
 
             <div className="filter-row">
@@ -434,6 +466,45 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav className="mobile-bottom-nav">
+        <button
+          className={`mobile-tab ${page === 'Dashboard' ? 'active' : ''}`}
+          onClick={() => navigate('Dashboard')}
+        >
+          <Home size={20} />
+          <span>Home</span>
+        </button>
+        <button
+          className={`mobile-tab ${page === 'Puzzle World' ? 'active' : ''}`}
+          onClick={() => navigate('Puzzle World')}
+        >
+          <Puzzle size={20} />
+          <span>Puzzles</span>
+        </button>
+        <button
+          className={`mobile-tab ${page === 'Chess Academy' ? 'active' : ''}`}
+          onClick={() => navigate('Chess Academy')}
+        >
+          <GraduationCap size={20} />
+          <span>Learn</span>
+        </button>
+        <button
+          className={`mobile-tab ${page === 'Online Arena' ? 'active' : ''}`}
+          onClick={() => navigate('Online Arena')}
+        >
+          <Swords size={20} />
+          <span>Arena</span>
+        </button>
+        <button
+          className={`mobile-tab ${drawerOpen ? 'active' : ''}`}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <Menu size={20} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {selected && selected.id === 's0-c1' && (
         <DiagnosticAssessment

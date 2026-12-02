@@ -24,6 +24,7 @@ import {
   Home,
   GraduationCap,
   RefreshCw,
+  Cloud,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
@@ -31,6 +32,7 @@ import type { ChapterMeta, SkillRatings } from './types/chess';
 import type { ChapterContent } from './types/chapterEngine';
 import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
+import CloudSyncModal from './components/CloudSyncModal';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
 import MistakeDnaVault from './features/training-plan/MistakeDnaVault';
@@ -119,6 +121,7 @@ export default function App() {
   const [stageFilter, setStageFilter] = useState('all');
   const [selected, setSelected] = useState<ChapterMeta | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
 
   const {
     profile,
@@ -194,10 +197,10 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="upgrade-card">
             <Sparkles size={18} color="#81b64c" />
-            <b>Mastery Track</b>
-            <p>12-stage curriculum, Stockfish analysis & Swiss tournaments.</p>
-            <button onClick={() => navigate('Chess Academy')}>
-              Continue Path <ChevronRight size={14} />
+            <b>Cloud Sync</b>
+            <p>Back up your ratings, Mistake DNA & Swiss records to Supabase.</p>
+            <button onClick={() => setCloudModalOpen(true)}>
+              Sync Account <ChevronRight size={14} />
             </button>
           </div>
           <small className="version">CHESS LEGENDS · V2</small>
@@ -220,10 +223,26 @@ export default function App() {
               <b>{profile.streak}</b>
               <span>streak</span>
             </div>
-            <button className="icon-btn" aria-label="Notifications" onClick={() => navigate('AI Grandmaster')}>
+            <button
+              className="icon-btn"
+              aria-label="Cloud Sync"
+              title="Cloud Account Sync"
+              onClick={() => setCloudModalOpen(true)}
+            >
+              <Cloud size={17} />
+            </button>
+            <button
+              className="icon-btn"
+              aria-label="Notifications"
+              onClick={() => navigate('AI Grandmaster')}
+            >
               <Bell size={17} />
             </button>
-            <div className="avatar small" onClick={() => navigate('Skill Profile')} style={{ cursor: 'pointer' }}>
+            <div
+              className="avatar small"
+              onClick={() => navigate('Skill Profile')}
+              style={{ cursor: 'pointer' }}
+            >
               P
             </div>
           </div>
@@ -435,7 +454,7 @@ export default function App() {
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Mistake DNA' && <MistakeDnaVault />}
         {page === 'Legends Library' && <LegendsLibrary />}
-        {page === 'Online Arena' && <OnlineArena />}
+        {page === 'Online Arena' && <OnlineArena playerRating={overallRating} />}
         {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}
 
         {page === 'AI Grandmaster' && (
@@ -516,6 +535,14 @@ export default function App() {
           <span>More</span>
         </button>
       </nav>
+
+      {cloudModalOpen && (
+        <CloudSyncModal
+          profile={profile}
+          overallRating={overallRating}
+          onClose={() => setCloudModalOpen(false)}
+        />
+      )}
 
       {selected && selected.id === 's0-c1' && (
         <DiagnosticAssessment

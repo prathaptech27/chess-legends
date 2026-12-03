@@ -1,3 +1,4 @@
+import ChessPieceSvg from '../../components/ChessPieceSvg';
 import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Swords, Search, XCircle, Copy, Check, Wifi } from 'lucide-react';
@@ -7,11 +8,6 @@ import {
   requestRatedMatch,
   subscribeToMatchFound,
 } from '../../services/backend/matchmakingService';
-
-const PIECE_UNICODE: Record<string, string> = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
-};
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
@@ -381,10 +377,10 @@ export default function OnlineArena({ playerRating = 1200 }: OnlineArenaProps) {
                       onClick={() => handleSquareClick(sq)}
                       style={{
                         background: isSelected
-                          ? '#baca44'
+                          ? 'var(--board-highlight, #baca44)'
                           : isLight
-                            ? '#ebecd0'
-                            : '#739552',
+                            ? 'var(--board-light, #ebecd0)'
+                            : 'var(--board-dark, #739552)',
                         border: 'none',
                         padding: 0,
                         display: 'grid',
@@ -398,7 +394,7 @@ export default function OnlineArena({ playerRating = 1200 }: OnlineArenaProps) {
                         cursor: 'pointer',
                       }}
                     >
-                      {piece ? PIECE_UNICODE[`${piece.color}${piece.type}`] : ''}
+                      {piece ? <ChessPieceSvg color={piece.color} type={piece.type} /> : null}
                     </button>
                   );
                 })

@@ -4,14 +4,7 @@ import { Flame, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { PUZZLE_RUSH_BANK } from '../services/puzzleRushEngine';
 import { getDailyPuzzleIndex } from '../services/masteryLabEngine';
 import { playChessSound } from '../services/soundEffects';
-
-const PIECE_UNICODE: Record<string, string> = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
-};
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
+import NeoChessBoard from './NeoChessBoard';
 
 export default function DailyChallengeCard() {
   const todayKey = new Date().toISOString().slice(0, 10);
@@ -87,49 +80,13 @@ export default function DailyChallengeCard() {
           alignItems: 'center',
         }}
       >
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(8, 1fr)',
-            aspectRatio: '1 / 1',
-            borderRadius: '8px',
-            overflow: 'hidden',
-            border: '2px solid #3d3a36',
-          }}
-        >
-          {RANKS.map((rank, rIdx) =>
-            FILES.map((file, fIdx) => {
-              const sq = `${file}${rank}`;
-              const isLight = (rIdx + fIdx) % 2 === 0;
-              const piece = game.get(sq as never);
-              return (
-                <button
-                  key={sq}
-                  onClick={() => handleSquareClick(sq)}
-                  style={{
-                    background:
-                      selectedSq === sq
-                        ? 'var(--board-highlight, #baca44)'
-                        : isLight
-                          ? 'var(--board-light, #ebecd0)'
-                          : 'var(--board-dark, #739552)',
-                    border: 'none',
-                    padding: 0,
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontSize: 'clamp(14px, 2.2vw, 22px)',
-                    color: piece?.color === 'w' ? '#ffffff' : '#1b1a18',
-                    textShadow:
-                      piece?.color === 'w' ? '0 1px 2px rgba(0,0,0,0.75)' : 'none',
-                    cursor: solved ? 'default' : 'pointer',
-                  }}
-                >
-                  {piece ? PIECE_UNICODE[`${piece.color}${piece.type}`] : ''}
-                </button>
-              );
-            })
-          )}
-        </div>
+        <NeoChessBoard
+          fen={puzzle.fen}
+          selectedSq={selectedSq}
+          onSquareClick={handleSquareClick}
+          interactive={!solved}
+          showCoordinates={false}
+        />
 
         <div>
           <h3 style={{ margin: '0 0 6px' }}>

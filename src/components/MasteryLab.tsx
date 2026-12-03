@@ -20,16 +20,9 @@ import {
   type WoodpeckerCycleRecord,
 } from '../services/masteryLabEngine';
 import { playChessSound } from '../services/soundEffects';
+import NeoChessBoard from './NeoChessBoard';
 
 type LabTab = 'woodpecker' | 'repertoire' | 'visualization';
-
-const PIECE_UNICODE: Record<string, string> = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
-};
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
 const WP_STORAGE_KEY = 'chess_legends_woodpecker_cycles';
 
@@ -239,49 +232,11 @@ export default function MasteryLab() {
           }}
         >
           <div className="stage-block" style={{ padding: '14px' }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
-                aspectRatio: '1 / 1',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                border: '2px solid #3d3a36',
-              }}
-            >
-              {RANKS.map((rank, rIdx) =>
-                FILES.map((file, fIdx) => {
-                  const sq = `${file}${rank}`;
-                  const isLight = (rIdx + fIdx) % 2 === 0;
-                  const piece = wpGame.get(sq as never);
-                  return (
-                    <button
-                      key={sq}
-                      onClick={() => handleWpClick(sq)}
-                      style={{
-                        background:
-                          wpSelectedSq === sq
-                            ? 'var(--board-highlight, #baca44)'
-                            : isLight
-                              ? 'var(--board-light, #ebecd0)'
-                              : 'var(--board-dark, #739552)',
-                        border: 'none',
-                        padding: 0,
-                        display: 'grid',
-                        placeItems: 'center',
-                        fontSize: 'clamp(20px, 3.6vw, 34px)',
-                        color: piece?.color === 'w' ? '#ffffff' : '#1b1a18',
-                        textShadow:
-                          piece?.color === 'w' ? '0 1px 2px rgba(0,0,0,0.75)' : 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {piece ? PIECE_UNICODE[`${piece.color}${piece.type}`] : ''}
-                    </button>
-                  );
-                })
-              )}
-            </div>
+            <NeoChessBoard
+              fen={wpPuzzle.fen}
+              selectedSq={wpSelectedSq}
+              onSquareClick={handleWpClick}
+            />
           </div>
 
           <div className="stage-block">
@@ -326,49 +281,11 @@ export default function MasteryLab() {
           }}
         >
           <div className="stage-block" style={{ padding: '14px' }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
-                aspectRatio: '1 / 1',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                border: '2px solid #3d3a36',
-              }}
-            >
-              {RANKS.map((rank, rIdx) =>
-                FILES.map((file, fIdx) => {
-                  const sq = `${file}${rank}`;
-                  const isLight = (rIdx + fIdx) % 2 === 0;
-                  const piece = repGame.get(sq as never);
-                  return (
-                    <button
-                      key={sq}
-                      onClick={() => handleRepClick(sq)}
-                      style={{
-                        background:
-                          repSelectedSq === sq
-                            ? 'var(--board-highlight, #baca44)'
-                            : isLight
-                              ? 'var(--board-light, #ebecd0)'
-                              : 'var(--board-dark, #739552)',
-                        border: 'none',
-                        padding: 0,
-                        display: 'grid',
-                        placeItems: 'center',
-                        fontSize: 'clamp(20px, 3.6vw, 34px)',
-                        color: piece?.color === 'w' ? '#ffffff' : '#1b1a18',
-                        textShadow:
-                          piece?.color === 'w' ? '0 1px 2px rgba(0,0,0,0.75)' : 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {piece ? PIECE_UNICODE[`${piece.color}${piece.type}`] : ''}
-                    </button>
-                  );
-                })
-              )}
-            </div>
+            <NeoChessBoard
+              fen={repFen}
+              selectedSq={repSelectedSq}
+              onSquareClick={handleRepClick}
+            />
           </div>
 
           <div className="stage-block">

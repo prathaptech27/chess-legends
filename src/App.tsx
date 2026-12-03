@@ -33,6 +33,7 @@ import type { ChapterContent } from './types/chapterEngine';
 import Arena from './components/Arena';
 import PuzzleWorld from './components/PuzzleWorld';
 import CloudSyncModal from './components/CloudSyncModal';
+import MasteryCertificateCard from './components/MasteryCertificateCard';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
 import AiGrandmasterCoach from './features/training-plan/AiGrandmasterCoach';
 import MistakeDnaVault from './features/training-plan/MistakeDnaVault';
@@ -493,7 +494,13 @@ export default function App() {
                 puzzles.
               </p>
             </div>
-            <div className="stats-grid">
+            <MasteryCertificateCard
+              profile={profile}
+              overallRating={overallRating}
+              masteredCount={masteredCount}
+              totalChapters={ALL_CHAPTERS.length}
+            />
+            <div className="stats-grid" style={{ marginTop: '20px' }}>
               {Object.entries(profile.ratings).map(([key, val]) => (
                 <div className="stat-card" key={key}>
                   <small>{key.toUpperCase()} RATING</small>

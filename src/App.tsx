@@ -26,6 +26,7 @@ import {
   RefreshCw,
   Cloud,
   FileText,
+  Compass,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
@@ -33,6 +34,8 @@ import type { ChapterMeta, SkillRatings } from './types/chess';
 import type { ChapterContent } from './types/chapterEngine';
 import Arena from './components/Arena';
 import PgnAnalyzer from './components/PgnAnalyzer';
+import MasteryLab from './components/MasteryLab';
+import DailyChallengeCard from './components/DailyChallengeCard';
 import PuzzleWorld from './components/PuzzleWorld';
 import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
@@ -68,6 +71,7 @@ type Page =
   | 'Play vs Computer'
   | 'Puzzle World'
   | 'Puzzle Rush'
+  | 'Mastery Lab'
   | 'Mistake DNA'
   | 'Online Arena'
   | 'Tournaments'
@@ -121,6 +125,7 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Chess Academy', icon: GraduationCap },
   { name: 'Puzzle World', icon: Puzzle },
   { name: 'Puzzle Rush', icon: Zap },
+  { name: 'Mastery Lab', icon: Compass },
   { name: 'Mistake DNA', icon: RefreshCw },
   { name: 'Play vs Computer', icon: Cpu },
   { name: 'Online Arena', icon: Swords },
@@ -307,6 +312,8 @@ export default function App() {
               </button>
             </div>
 
+            <DailyChallengeCard />
+
             <div className="section-heading">
               <div>
                 <h2>Recommended Training</h2>
@@ -469,6 +476,7 @@ export default function App() {
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Puzzle Rush' && <PuzzleRush />}
+        {page === 'Mastery Lab' && <MasteryLab />}
         {page === 'Mistake DNA' && <MistakeDnaVault />}
         {page === 'PGN Analyzer' && <PgnAnalyzer />}
         {page === 'Legends Library' && <LegendsLibrary />}

@@ -319,7 +319,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Demonstrate 85%+ accuracy across calculation, strategy, and endgames'],
         estimatedMinutes: 90,
         xpReward: 1000,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

@@ -25,12 +25,14 @@ import {
   GraduationCap,
   RefreshCw,
   Cloud,
+  FileText,
 } from 'lucide-react';
 import { ADVANCED_STAGES, ALL_CHAPTERS } from './data/curriculum/stages';
 import { usePlayerStore } from './store/usePlayerStore';
 import type { ChapterMeta, SkillRatings } from './types/chess';
 import type { ChapterContent } from './types/chapterEngine';
 import Arena from './components/Arena';
+import PgnAnalyzer from './components/PgnAnalyzer';
 import PuzzleWorld from './components/PuzzleWorld';
 import CloudSyncModal from './components/CloudSyncModal';
 import MasteryCertificateCard from './components/MasteryCertificateCard';
@@ -68,6 +70,7 @@ type Page =
   | 'Online Arena'
   | 'Tournaments'
   | 'AI Grandmaster'
+  | 'PGN Analyzer'
   | 'Legends Library'
   | 'Skill Profile';
 
@@ -120,6 +123,7 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Online Arena', icon: Swords },
   { name: 'Tournaments', icon: Award },
   { name: 'AI Grandmaster', icon: Brain },
+  { name: 'PGN Analyzer', icon: FileText },
   { name: 'Legends Library', icon: Library },
   { name: 'Skill Profile', icon: Trophy },
 ];
@@ -462,6 +466,7 @@ export default function App() {
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
         {page === 'Mistake DNA' && <MistakeDnaVault />}
+        {page === 'PGN Analyzer' && <PgnAnalyzer />}
         {page === 'Legends Library' && <LegendsLibrary />}
         {page === 'Online Arena' && <OnlineArena playerRating={overallRating} />}
         {page === 'Tournaments' && <TournamentHall playerRating={overallRating} />}

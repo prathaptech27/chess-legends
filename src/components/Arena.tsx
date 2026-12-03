@@ -22,6 +22,7 @@ import {
   type ArenaMoveRecord,
 } from '../services/pgnReviewUtils';
 import type { BlunderEntry } from '../types/backend';
+import { playMoveSound } from '../services/soundEffects';
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
@@ -144,6 +145,7 @@ export default function Arena() {
               const move = nextGame.move({ from, to, promotion });
 
               if (move) {
+                playMoveSound(move.san);
                 const updatedFen = nextGame.fen();
                 currentFenRef.current = updatedFen;
                 setFen(updatedFen);
@@ -249,6 +251,7 @@ export default function Arena() {
       return;
     }
 
+    playMoveSound(move.san);
     const playedUci = `${selectedSq}${sq}${move.promotion ?? ''}`;
     const updatedFen = nextGame.fen();
     setSelectedSq(null);

@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { Flame, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { PUZZLE_RUSH_BANK } from '../services/puzzleRushEngine';
 import { getDailyPuzzleIndex } from '../services/masteryLabEngine';
+import { playChessSound } from '../services/soundEffects';
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
@@ -59,6 +60,7 @@ export default function DailyChallengeCard() {
     const uci = `${selectedSq}${sq}`;
     setSelectedSq(null);
     if (uci === puzzle.expectedMove.slice(0, 4)) {
+      playChessSound("success");
       setSolved(true);
       setFeedback(`Solved! ${move.san} is the exact winning move.`);
       try {
@@ -67,6 +69,7 @@ export default function DailyChallengeCard() {
         // Ignore storage errors
       }
     } else {
+      playChessSound("error");
       setFeedback(`${move.san} is not the best move. Look for a forcing tactic.`);
     }
   };

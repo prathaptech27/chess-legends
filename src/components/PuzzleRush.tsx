@@ -17,6 +17,7 @@ import {
   type RushMode,
   type RushState,
 } from '../services/puzzleRushEngine';
+import { playChessSound } from '../services/soundEffects';
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
@@ -116,6 +117,8 @@ export default function PuzzleRush() {
     }
 
     const playedUci = `${selectedSq}${sq}${move.promotion ?? ''}`;
+    const isRight = playedUci.slice(0, 4).toLowerCase() === currentPuzzle.expectedMove.slice(0, 4).toLowerCase();
+    playChessSound(isRight ? "success" : "error");
     setSelectedSq(null);
     setState((prev) => applyRushAttempt(prev, playedUci));
   };

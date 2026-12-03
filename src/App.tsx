@@ -25,6 +25,8 @@ import {
   GraduationCap,
   RefreshCw,
   Cloud,
+  Volume2,
+  VolumeX,
   FileText,
   Compass,
 } from 'lucide-react';
@@ -37,6 +39,7 @@ import PgnAnalyzer from './components/PgnAnalyzer';
 import MasteryLab from './components/MasteryLab';
 import DailyChallengeCard from './components/DailyChallengeCard';
 import InstallAppBanner from './components/InstallAppBanner';
+import { isSoundEnabled, setSoundEnabled, playChessSound } from './services/soundEffects';
 import PuzzleWorld from './components/PuzzleWorld';
 import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
@@ -144,6 +147,7 @@ export default function App() {
   const [selected, setSelected] = useState<ChapterMeta | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
 
   const {
     profile,
@@ -245,6 +249,19 @@ export default function App() {
               <b>{profile.streak}</b>
               <span>streak</span>
             </div>
+            <button
+              className="icon-btn"
+              aria-label={soundOn ? "Mute Sound" : "Enable Sound"}
+              title={soundOn ? "Sound On" : "Sound Muted"}
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                setSoundEnabled(next);
+                if (next) playChessSound("move");
+              }}
+            >
+              {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            </button>
             <button
               className="icon-btn"
               aria-label="Cloud Sync"

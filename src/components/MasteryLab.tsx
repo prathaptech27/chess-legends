@@ -19,6 +19,7 @@ import {
   isLightSquare,
   type WoodpeckerCycleRecord,
 } from '../services/masteryLabEngine';
+import { playChessSound } from '../services/soundEffects';
 
 type LabTab = 'woodpecker' | 'repertoire' | 'visualization';
 
@@ -106,6 +107,7 @@ export default function MasteryLab() {
 
     const uci = `${wpSelectedSq}${sq}`;
     const isCorrect = uci === wpPuzzle.expectedMove.slice(0, 4);
+    playChessSound(isCorrect ? "success" : "error");
     const nextCorrect = isCorrect ? wpCorrect + 1 : wpCorrect;
     setWpSelectedSq(null);
     setWpFeedback(
@@ -164,6 +166,7 @@ export default function MasteryLab() {
     setRepSelectedSq(null);
 
     if (played === expected.slice(0, 4)) {
+      playChessSound("move");
       const nextStep = plyStep + 1;
       setPlyStep(nextStep);
       setRepFeedback(
@@ -172,6 +175,7 @@ export default function MasteryLab() {
           : 'Exact repertoire move!'
       );
     } else {
+      playChessSound("error");
       setRepFeedback(`Not in repertoire. Hint: move from ${expected.slice(0, 2)} to ${expected.slice(2, 4)}.`);
     }
   };
@@ -179,6 +183,7 @@ export default function MasteryLab() {
   const handleColorGuess = (guessLight: boolean) => {
     const actual = isLightSquare(targetSq);
     const right = actual === guessLight;
+    playChessSound(right ? "success" : "error");
     setVizTotal((t) => t + 1);
     if (right) setVizScore((s) => s + 1);
     setVizFeedback(

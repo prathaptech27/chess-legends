@@ -34,6 +34,7 @@ import type { ChapterContent } from './types/chapterEngine';
 import Arena from './components/Arena';
 import PgnAnalyzer from './components/PgnAnalyzer';
 import PuzzleWorld from './components/PuzzleWorld';
+import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
 import MasteryCertificateCard from './components/MasteryCertificateCard';
 import LegendsLibrary from './features/game-studies/LegendsLibrary';
@@ -66,6 +67,7 @@ type Page =
   | 'Chess Academy'
   | 'Play vs Computer'
   | 'Puzzle World'
+  | 'Puzzle Rush'
   | 'Mistake DNA'
   | 'Online Arena'
   | 'Tournaments'
@@ -118,6 +120,7 @@ const navItems: { name: Page; icon: React.ComponentType<{ size?: number }> }[] =
   { name: 'Dashboard', icon: Home },
   { name: 'Chess Academy', icon: GraduationCap },
   { name: 'Puzzle World', icon: Puzzle },
+  { name: 'Puzzle Rush', icon: Zap },
   { name: 'Mistake DNA', icon: RefreshCw },
   { name: 'Play vs Computer', icon: Cpu },
   { name: 'Online Arena', icon: Swords },
@@ -465,6 +468,7 @@ export default function App() {
 
         {page === 'Play vs Computer' && <Arena />}
         {page === 'Puzzle World' && <PuzzleWorld />}
+        {page === 'Puzzle Rush' && <PuzzleRush />}
         {page === 'Mistake DNA' && <MistakeDnaVault />}
         {page === 'PGN Analyzer' && <PgnAnalyzer />}
         {page === 'Legends Library' && <LegendsLibrary />}

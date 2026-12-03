@@ -253,7 +253,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Predict critical prophylactic moves in master games'],
         estimatedMinutes: 40,
         xpReward: 350,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

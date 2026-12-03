@@ -19,6 +19,7 @@ import {
 } from '../services/pgnAnalyzerUtils';
 import { formatEvalCp } from '../services/pgnReviewUtils';
 import { saveBlunderToVault } from '../services/backend/mistakeDnaService';
+import { resolveGlobalShortcut } from '../services/keyboardShortcuts';
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
@@ -104,6 +105,22 @@ export default function PgnAnalyzer() {
     workerRef.current.postMessage(`position fen ${currentFen}`);
     workerRef.current.postMessage('go depth 12');
   }, [currentFen]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!parsed) return;
+      const action = resolveGlobalShortcut(e);
+      if (action === "prev_move") {
+        e.preventDefault();
+        setPlyIndex((p) => Math.max(-1, p - 1));
+      } else if (action === "next_move") {
+        e.preventDefault();
+        setPlyIndex((p) => Math.min(parsed.moves.length - 1, p + 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [parsed]);
 
   const handleLoadPgn = () => {
     try {

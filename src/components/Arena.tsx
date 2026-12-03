@@ -23,6 +23,7 @@ import {
 } from '../services/pgnReviewUtils';
 import type { BlunderEntry } from '../types/backend';
 import { playMoveSound } from '../services/soundEffects';
+import { resolveGlobalShortcut } from '../services/keyboardShortcuts';
 
 const PIECE_UNICODE: Record<string, string> = {
   wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
@@ -328,6 +329,21 @@ export default function Arena() {
       setReviewIndex(reviewIndex + 1);
     }
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const action = resolveGlobalShortcut(e);
+      if (action === "prev_move" && moveHistory.length > 0) {
+        e.preventDefault();
+        stepPrev();
+      } else if (action === "next_move" && reviewIndex !== null) {
+        e.preventDefault();
+        stepNext();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moveHistory.length, reviewIndex]);
 
   const activeEval =
     reviewIndex !== null && reviewIndex >= 0 && moveHistory[reviewIndex]

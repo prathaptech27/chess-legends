@@ -42,6 +42,7 @@ import DailyChallengeCard from './components/DailyChallengeCard';
 import InstallAppBanner from './components/InstallAppBanner';
 import { isSoundEnabled, setSoundEnabled, playChessSound } from './services/soundEffects';
 import { applyBoardTheme, cycleBoardTheme, getBoardTheme, type BoardTheme } from './services/boardTheme';
+import { resolveGlobalShortcut } from './services/keyboardShortcuts';
 import PuzzleWorld from './components/PuzzleWorld';
 import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
@@ -155,6 +156,24 @@ export default function App() {
   useEffect(() => {
     applyBoardTheme(boardTheme.id);
   }, [boardTheme.id]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const action = resolveGlobalShortcut(e);
+      if (action === "mute") {
+        setSoundOn((prev) => {
+          const next = !prev;
+          setSoundEnabled(next);
+          if (next) playChessSound("move");
+          return next;
+        });
+      } else if (action === "theme") {
+        setBoardTheme(cycleBoardTheme());
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const {
     profile,

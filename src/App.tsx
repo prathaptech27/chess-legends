@@ -36,6 +36,7 @@ import Arena from './components/Arena';
 import PgnAnalyzer from './components/PgnAnalyzer';
 import MasteryLab from './components/MasteryLab';
 import DailyChallengeCard from './components/DailyChallengeCard';
+import InstallAppBanner from './components/InstallAppBanner';
 import PuzzleWorld from './components/PuzzleWorld';
 import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
@@ -271,6 +272,7 @@ export default function App() {
 
         {page === 'Dashboard' && (
           <div className="content">
+            <InstallAppBanner />
             <div className="coach-banner">
               <div className="coach-avatar">♚</div>
               <div className="coach-bubble">

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Cpu,
@@ -27,6 +27,7 @@ import {
   Cloud,
   Volume2,
   VolumeX,
+  Palette,
   FileText,
   Compass,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import MasteryLab from './components/MasteryLab';
 import DailyChallengeCard from './components/DailyChallengeCard';
 import InstallAppBanner from './components/InstallAppBanner';
 import { isSoundEnabled, setSoundEnabled, playChessSound } from './services/soundEffects';
+import { applyBoardTheme, cycleBoardTheme, getBoardTheme, type BoardTheme } from './services/boardTheme';
 import PuzzleWorld from './components/PuzzleWorld';
 import PuzzleRush from './components/PuzzleRush';
 import CloudSyncModal from './components/CloudSyncModal';
@@ -148,6 +150,11 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cloudModalOpen, setCloudModalOpen] = useState(false);
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const [boardTheme, setBoardTheme] = useState<BoardTheme>(() => getBoardTheme());
+
+  useEffect(() => {
+    applyBoardTheme(boardTheme.id);
+  }, [boardTheme.id]);
 
   const {
     profile,
@@ -249,6 +256,14 @@ export default function App() {
               <b>{profile.streak}</b>
               <span>streak</span>
             </div>
+            <button
+              className="icon-btn"
+              aria-label={`Board Theme: ${boardTheme.label}`}
+              title={`Board Theme: ${boardTheme.label} (Click to switch)`}
+              onClick={() => setBoardTheme(cycleBoardTheme())}
+            >
+              <Palette size={17} />
+            </button>
             <button
               className="icon-btn"
               aria-label={soundOn ? "Mute Sound" : "Enable Sound"}

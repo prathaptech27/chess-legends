@@ -169,7 +169,7 @@ export default function PgnAnalyzer() {
                   <div
                     key={sq}
                     style={{
-                      background: isLight ? '#ebecd0' : '#739552',
+                      background: isLight ? 'var(--board-light, #ebecd0)' : 'var(--board-dark, #739552)',
                       display: 'grid',
                       placeItems: 'center',
                       fontSize: 'clamp(20px, 3.6vw, 34px)',

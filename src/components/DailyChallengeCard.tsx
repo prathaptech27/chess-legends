@@ -109,10 +109,10 @@ export default function DailyChallengeCard() {
                   style={{
                     background:
                       selectedSq === sq
-                        ? '#baca44'
+                        ? 'var(--board-highlight, #baca44)'
                         : isLight
-                          ? '#ebecd0'
-                          : '#739552',
+                          ? 'var(--board-light, #ebecd0)'
+                          : 'var(--board-dark, #739552)',
                     border: 'none',
                     padding: 0,
                     display: 'grid',

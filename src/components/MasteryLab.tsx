@@ -261,10 +261,10 @@ export default function MasteryLab() {
                       style={{
                         background:
                           wpSelectedSq === sq
-                            ? '#baca44'
+                            ? 'var(--board-highlight, #baca44)'
                             : isLight
-                              ? '#ebecd0'
-                              : '#739552',
+                              ? 'var(--board-light, #ebecd0)'
+                              : 'var(--board-dark, #739552)',
                         border: 'none',
                         padding: 0,
                         display: 'grid',
@@ -348,10 +348,10 @@ export default function MasteryLab() {
                       style={{
                         background:
                           repSelectedSq === sq
-                            ? '#baca44'
+                            ? 'var(--board-highlight, #baca44)'
                             : isLight
-                              ? '#ebecd0'
-                              : '#739552',
+                              ? 'var(--board-light, #ebecd0)'
+                              : 'var(--board-dark, #739552)',
                         border: 'none',
                         padding: 0,
                         display: 'grid',
@@ -446,7 +446,7 @@ export default function MasteryLab() {
                 padding: '16px',
                 borderRadius: '10px',
                 border: '2px solid #ebecd0',
-                background: '#ebecd0',
+                background: 'var(--board-light, #ebecd0)',
                 color: '#1b1a18',
                 fontSize: '16px',
                 fontWeight: 800,
@@ -461,7 +461,7 @@ export default function MasteryLab() {
                 padding: '16px',
                 borderRadius: '10px',
                 border: '2px solid #739552',
-                background: '#739552',
+                background: 'var(--board-dark, #739552)',
                 color: '#ffffff',
                 fontSize: '16px',
                 fontWeight: 800,

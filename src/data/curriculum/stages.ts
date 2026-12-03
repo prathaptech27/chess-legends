@@ -297,7 +297,7 @@ export const ADVANCED_STAGES: StageMeta[] = [
         objectives: ['Play disciplined tournament chess and annotate critical moments'],
         estimatedMinutes: 60,
         xpReward: 450,
-        status: 'planned',
+        status: 'ready',
       },
     ],
   },

@@ -14,9 +14,9 @@ export const BOARD_THEMES: Record<BoardThemeId, BoardTheme> = {
   classic: {
     id: 'classic',
     label: 'Classic Green',
-    light: '#ebecd0',
-    dark: '#739552',
-    highlight: '#baca44',
+    light: '#eeeed2',
+    dark: '#769656',
+    highlight: '#f6f669',
   },
   wood: {
     id: 'wood',

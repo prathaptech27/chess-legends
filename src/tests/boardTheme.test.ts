@@ -17,7 +17,7 @@ describe('Board Theme Customizer', () => {
   it('persists theme selection and cycles cleanly through all three themes', () => {
     setBoardThemeId('classic');
     expect(getBoardThemeId()).toBe('classic');
-    expect(getBoardTheme().light).toBe('#ebecd0');
+    expect(getBoardTheme().light).toBe('#eeeed2');
 
     const second = cycleBoardTheme();
     expect(second.id).toBe('wood');

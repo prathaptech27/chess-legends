@@ -1,19 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Chess, type Square } from 'chess.js';
+import NeoChessBoard from './NeoChessBoard';
+import { playMoveSound } from '../services/soundEffects';
 
 interface ChessBoardProps {
   fen?: string;
   onMove?: (move: { from: string; to: string; san: string; fen: string }) => void;
   interactive?: boolean;
 }
-
-const PIECE_SYMBOLS: Record<string, string> = {
-  wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-  bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚',
-};
-
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
 export default function ChessBoard({
   fen = 'start',
@@ -22,84 +16,79 @@ export default function ChessBoard({
 }: ChessBoardProps) {
   const [game, setGame] = useState(() => new Chess(fen === 'start' ? undefined : fen));
   const [selected, setSelected] = useState<Square | null>(null);
-  const [legalTargets, setLegalTargets] = useState<string[]>([]);
 
   useEffect(() => {
     setGame(new Chess(fen === 'start' ? undefined : fen));
     setSelected(null);
-    setLegalTargets([]);
   }, [fen]);
 
-  const handleSquareClick = (square: Square) => {
+  const handleSquareClick = (sq: string) => {
     if (!interactive) return;
+    const square = sq as Square;
 
-    // If a piece is already selected and user clicks a legal destination
-    if (selected && legalTargets.includes(square)) {
-      const nextGame = new Chess(game.fen());
-      const result = nextGame.move({ from: selected, to: square, promotion: 'q' });
-      if (result) {
-        setGame(nextGame);
+    if (selected) {
+      if (selected === square) {
         setSelected(null);
-        setLegalTargets([]);
-        onMove?.({
-          from: result.from,
-          to: result.to,
-          san: result.san,
-          fen: nextGame.fen(),
-        });
         return;
+      }
+
+      const nextGame = new Chess(game.fen());
+      try {
+        const result = nextGame.move({ from: selected, to: square, promotion: 'q' });
+        if (result) {
+          playMoveSound(result.san);
+          setGame(nextGame);
+          setSelected(null);
+          onMove?.({
+            from: result.from,
+            to: result.to,
+            san: result.san,
+            fen: nextGame.fen(),
+          });
+          return;
+        }
+      } catch {
+        // Not a legal destination; fall through to piece selection
       }
     }
 
-    // Otherwise, select a piece belonging to the side to move
     const piece = game.get(square);
     if (piece && piece.color === game.turn()) {
       setSelected(square);
-      const moves = game.moves({ square, verbose: true });
-      setLegalTargets(moves.map((m) => m.to));
     } else {
       setSelected(null);
-      setLegalTargets([]);
     }
   };
 
-  const board = game.board();
-
   return (
-    <div className="chessboard-wrap">
-      <div className="chessboard">
-        {RANKS.map((rank, rIdx) =>
-          FILES.map((file, fIdx) => {
-            const square = `${file}${rank}` as Square;
-            const piece = board[rIdx][fIdx];
-            const isDark = (rIdx + fIdx) % 2 === 1;
-            const isSelected = selected === square;
-            const isLegal = legalTargets.includes(square);
-
-            return (
-              <button
-                key={square}
-                type="button"
-                className={`square ${isDark ? 'dark' : 'light'} ${isSelected ? 'selected' : ''}`}
-                onClick={() => handleSquareClick(square)}
-              >
-                {fIdx === 0 && <span className="coord rank">{rank}</span>}
-                {rIdx === 7 && <span className="coord file">{file}</span>}
-                {piece && (
-                  <span className={`piece ${piece.color === 'w' ? 'white-piece' : 'black-piece'}`}>
-                    {PIECE_SYMBOLS[`${piece.color}${piece.type}`]}
-                  </span>
-                )}
-                {isLegal && <span className={`legal-dot ${piece ? 'capture' : ''}`} />}
-              </button>
-            );
-          })
-        )}
-      </div>
-      <div className="board-status">
-        <span>Turn: <b>{game.turn() === 'w' ? 'White' : 'Black'}</b></span>
+    <div
+      className="chessboard-wrap"
+      style={{ width: '100%', maxWidth: '460px', margin: '0 auto' }}
+    >
+      <NeoChessBoard
+        fen={game.fen()}
+        selectedSq={selected}
+        onSquareClick={handleSquareClick}
+        interactive={interactive}
+      />
+      <div
+        className="board-status"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginTop: '10px',
+          fontSize: '13px',
+          color: '#bababa',
+        }}
+      >
+        <span>
+          Turn: <b>{game.turn() === 'w' ? 'White' : 'Black'}</b>
+        </span>
         {game.isCheckmate() && <span className="badge-alert">Checkmate!</span>}
-        {game.isCheck() && !game.isCheckmate() && <span className="badge-alert">Check</span>}
+        {game.isCheck() && !game.isCheckmate() && (
+          <span className="badge-alert">Check</span>
+        )}
         {game.isStalemate() && <span className="badge-alert">Stalemate</span>}
       </div>
     </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chess-legends-v4';
+const CACHE_NAME = 'chess-legends-v5';
 const CORE_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

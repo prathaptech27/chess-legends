@@ -176,7 +176,7 @@ export default function MistakeDnaVault() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
+                gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gridTemplateRows: 'repeat(8, minmax(0, 1fr))',
                 aspectRatio: '1 / 1',
                 borderRadius: '8px',
                 overflow: 'hidden',

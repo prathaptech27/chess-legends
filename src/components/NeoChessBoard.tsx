@@ -50,7 +50,9 @@ export default function NeoChessBoard({
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(8, 1fr)',
+        gridTemplateColumns: 'repeat(8, minmax(0, 1fr))',
+        gridTemplateRows: 'repeat(8, minmax(0, 1fr))',
+        width: '100%',
         aspectRatio: '1 / 1',
         borderRadius: '6px',
         overflow: 'hidden',
@@ -67,8 +69,8 @@ export default function NeoChessBoard({
           const isSelected = interactive && selectedSq === sq;
           const isLegalTarget = legalTargets.has(sq);
           const coordColor = isLight
-            ? 'var(--board-dark, #739552)'
-            : 'var(--board-light, #ebecd0)';
+            ? 'var(--board-dark, #769656)'
+            : 'var(--board-light, #eeeed2)';
 
           return (
             <button
@@ -77,15 +79,24 @@ export default function NeoChessBoard({
               onClick={() => onSquareClick?.(sq)}
               style={{
                 position: 'relative',
+                width: '100%',
+                height: '100%',
+                minWidth: 0,
+                minHeight: 0,
+                overflow: 'hidden',
+                boxSizing: 'border-box',
                 background: isSelected
-                  ? 'var(--board-highlight, #baca44)'
+                  ? 'var(--board-highlight, #f6f669)'
                   : isLight
-                    ? 'var(--board-light, #ebecd0)'
-                    : 'var(--board-dark, #739552)',
+                    ? 'var(--board-light, #eeeed2)'
+                    : 'var(--board-dark, #769656)',
                 border: 'none',
+                borderRadius: 0,
                 padding: 0,
-                display: 'grid',
-                placeItems: 'center',
+                margin: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 cursor: interactive && onSquareClick ? 'pointer' : 'default',
               }}
             >

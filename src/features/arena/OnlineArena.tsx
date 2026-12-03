@@ -357,7 +357,7 @@ export default function OnlineArena({ playerRating = 1200 }: OnlineArenaProps) {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
+                gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gridTemplateRows: 'repeat(8, minmax(0, 1fr))',
                 aspectRatio: '1 / 1',
                 borderRadius: '8px',
                 overflow: 'hidden',
